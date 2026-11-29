@@ -55,17 +55,29 @@ const $ = id => document.getElementById(id);
 const show = id => $(id)?.classList.remove("hidden");
 const hide = id => $(id)?.classList.add("hidden");
 
+
+let noticeTimer = null;
+
 function notice(msg, kind = "") {
-  if (!$("notice")) {
+  const noticeBox = $("notice");
+
+  if (!noticeBox) {
     console.log(msg);
     return;
   }
 
-  $("notice").textContent = msg;
-  $("notice").className = "status " + kind;
-  show("notice");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  noticeBox.textContent = msg;
+  noticeBox.className = "status toast " + kind;
+
+  clearTimeout(noticeTimer);
+
+  noticeBox.classList.remove("hidden");
+
+  noticeTimer = setTimeout(() => {
+    noticeBox.classList.add("hidden");
+  }, 3000);
 }
+
 
 function val(id) {
   return $(id)?.value ?? "";
