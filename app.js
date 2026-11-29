@@ -1603,6 +1603,20 @@ function renderSaleDraftItems() {
 }
 
 
+// AUTOMATIC TOTAL COLLECTION
+
+function updateTotalCollection() {
+  const cash = Number(val("sCash") || 0);
+  const due = Number(val("sDue") || 0);
+
+  $("sTotal").value = cash + due;
+}
+
+$("sCash")?.addEventListener("input", updateTotalCollection);
+$("sDue")?.addEventListener("input", updateTotalCollection);
+
+updateTotalCollection();
+
 // ==========================================
 // SALES ENTRY
 // ==========================================
@@ -1694,6 +1708,36 @@ if (!saleDraftItems.length && !hasAmount) {
     };
 
     await addDoc(collection(db, "sales"), data);
+
+    
+// RESET SALES ENTRY AFTER SUCCESSFUL SAVE
+
+[
+  "sOrder",
+  "sB2C",
+  "sShop",
+  "sDelivery",
+  "sCash",
+  "sCredit",
+  "sDue",
+  "sTotal",
+  "sCancel"
+].forEach(id => {
+  if ($(id)) $(id).value = "0";
+});
+
+$("sDate").value = today();
+
+if ($("sProducts")) {
+  $("sProducts").value = "";
+}
+
+if ($("saleProductQty")) {
+  $("saleProductQty").value = "";
+}
+
+updateTotalCollection();
+    
 
     saleDraftItems = [];
 
