@@ -57,6 +57,7 @@ const hide = id => $(id)?.classList.add("hidden");
 
 
 let noticeTimer = null;
+let noticeHideTimer = null;
 
 function notice(msg, kind = "") {
   const noticeBox = $("notice");
@@ -66,21 +67,28 @@ function notice(msg, kind = "") {
     return;
   }
 
+  clearTimeout(noticeTimer);
+  clearTimeout(noticeHideTimer);
+
   noticeBox.textContent = msg;
   noticeBox.className = "status toast " + kind;
 
-  clearTimeout(noticeTimer);
-
+  noticeBox.style.animation = "none";
   noticeBox.classList.remove("hidden");
 
-  noticeTimer = setTimeout(() => {
-  noticeBox.style.animation = "toastSlideOut 0.3s ease-in forwards";
+  void noticeBox.offsetWidth;
 
-  setTimeout(() => {
-    noticeBox.classList.add("hidden");
-    noticeBox.style.animation = "";
-  }, 300);
-}, 2700);
+  noticeBox.style.animation = "toastSlideIn 0.3s ease-out";
+
+  noticeTimer = setTimeout(() => {
+    noticeBox.style.animation = "toastSlideOut 0.3s ease-in forwards";
+
+    noticeHideTimer = setTimeout(() => {
+      noticeBox.classList.add("hidden");
+      noticeBox.style.animation = "";
+    }, 300);
+
+  }, 2700);
 }
 
 
