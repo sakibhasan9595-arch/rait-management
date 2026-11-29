@@ -45,6 +45,29 @@ button.approve-btn{
 .status{padding:10px;background:#fff7df;border-radius:8px;color:#674e0b;margin:8px 0}
 .good{background:#e8f6ee;color:#145b32}
 .bad{background:#fdecee;color:#8a1e2b}
+  
+/* FLOATING TOAST NOTIFICATION */
+
+#notice.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(85px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 500px;
+  z-index: 99999;
+
+  padding: 13px 16px;
+  margin: 0;
+
+  border-radius: 12px;
+  box-shadow: 0 5px 22px rgba(0,0,0,0.18);
+
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+  
 label{font-size:13px;color:var(--muted)}
 .home-grid{
   display:grid;
