@@ -3001,7 +3001,165 @@ $("productsGalleryList")?.addEventListener("click", event => {
 
 });
 
+// ==========================================
+// TOP 3 BEST SELLING PRODUCTS
+// LAST 30 DAILY REPORTS
+// ==========================================
 
+function renderTopSellingProducts() {
+
+  const container = $("topSellingProducts");
+  if (!container) return;
+
+  // Get latest 30 unique report dates
+  const reportDates = [...new Set(
+    sales
+      .map(sale => sale.date)
+      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date || ""))
+  )]
+    .sort((a, b) => b.localeCompare(a))
+    .slice(0, 30);
+
+  const selectedDates = new Set(reportDates);
+  const totals = {};
+
+  // Calculate product-wise quantities
+  sales
+    .filter(sale => selectedDates.has(sale.date))
+    .forEach(sale => {
+
+      getSaleItems(sale).forEach(item => {
+
+        const quantity = Number(item.quantity || 0);
+        if (!Number.isFinite(quantity) || quantity <= 0) return;
+
+        const key =
+          item.productId ||
+          `${item.name}-${item.variant}`;
+
+        totals[key] ??= {
+          productId: item.productId || "",
+          name: item.name || "Unknown Product",
+          variant: item.variant || "",
+          quantity: 0
+        };
+
+        totals[key].quantity += quantity;
+
+      });
+
+    });
+
+  // Get top 3 products
+  const topProducts = Object.values(totals)
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 3);
+
+  if (!topProducts.length) {
+    container.innerHTML = `
+      <div class="top-selling-empty">
+        এখনো পর্যাপ্ত Product Sales Data নেই।
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="top-selling-card">
+
+      <div class="top-selling-header">
+        <div>
+          <span class="top-selling-kicker">
+            SALES PERFORMANCE
+          </span>
+          <h3>Top 3 Best Selling Products</h3>
+        </div>
+
+        <span class="top-selling-period">
+          LAST 30 REPORTS
+        </span>
+      </div>
+
+      <div class="top-selling-list">
+
+        ${topProducts.map((item, index) => {
+
+          const product =
+            products.find(p => p.id === item.productId) ||
+            products.find(p =>
+              p.name === item.name &&
+              (p.variant || "") === item.variant
+            );
+
+          const imageURL =
+            product?.imageUrl ||
+            product?.imageURL ||
+            product?.photoURL ||
+            "";
+
+          const safeImageURL =
+            /^https:\/\/.+/i.test(String(imageURL).trim())
+              ? esc(String(imageURL).trim())
+              : "";
+
+          return `
+            <div class="top-selling-item">
+
+              <div class="top-selling-rank">
+                ${String(index + 1).padStart(2, "0")}
+              </div>
+
+              <div class="top-selling-image">
+                ${
+                  safeImageURL
+                    ? `<img src="${safeImageURL}"
+                         alt="${esc(item.name)}"
+                         onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
+                    : ""
+                }
+
+                <div class="top-selling-fallback"
+                     style="display:${safeImageURL ? "none" : "flex"}">
+                  <svg viewBox="0 0 24 24"
+                       width="25" height="25"
+                       fill="none"
+                       stroke="currentColor"
+                       stroke-width="1.7"
+                       stroke-linecap="round"
+                       stroke-linejoin="round">
+                    <path d="m12 2 9 5-9 5-9-5 9-5Z"/>
+                    <path d="M3 7v10l9 5 9-5V7"/>
+                    <path d="M12 12v10"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="top-selling-info">
+                <div class="top-selling-name">
+                  ${esc(item.name)}
+                </div>
+                <div class="top-selling-variant">
+                  ${esc(item.variant || " ")}
+                </div>
+                <div class="top-selling-quantity-label">
+                  SOLD QUANTITY
+                </div>
+              </div>
+
+              <div class="top-selling-quantity">
+                ${item.quantity.toLocaleString("en-BD")}
+                <span>pcs</span>
+              </div>
+
+            </div>
+          `;
+
+        }).join("")}
+
+      </div>
+    </div>
+  `;
+          }
 
 // ==========================================
 // DAILY + PRODUCT-WISE REPORTS
@@ -3010,6 +3168,8 @@ $("productsGalleryList")?.addEventListener("click", event => {
 function renderReports() {
 
   if (!$("reportList")) return;
+ 
+  renderTopSellingProducts();
 
   const groups = {};
   const productTotals = {};
