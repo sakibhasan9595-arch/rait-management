@@ -1606,16 +1606,23 @@ function renderSaleDraftItems() {
 // AUTOMATIC TOTAL COLLECTION
 
 function updateTotalCollection() {
-  const cash = Number(val("sCash") || 0);
-  const due = Number(val("sDue") || 0);
+  const cashValue = val("sCash");
+  const dueValue = val("sDue");
 
-  $("sTotal").value = cash + due;
+  const cash = Number(cashValue || 0);
+  const due = Number(dueValue || 0);
+
+  $("sTotal").value =
+    cashValue === "" && dueValue === ""
+      ? ""
+      : cash + due;
 }
 
 $("sCash")?.addEventListener("input", updateTotalCollection);
 $("sDue")?.addEventListener("input", updateTotalCollection);
 
 updateTotalCollection();
+
 
 // ==========================================
 // SALES ENTRY
@@ -1723,7 +1730,7 @@ if (!saleDraftItems.length && !hasAmount) {
   "sTotal",
   "sCancel"
 ].forEach(id => {
-  if ($(id)) $(id).value = "0";
+  if ($(id)) $(id).value = "";
 });
 
 $("sDate").value = today();
