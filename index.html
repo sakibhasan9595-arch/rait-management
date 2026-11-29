@@ -658,7 +658,95 @@ label{font-size:13px;color:var(--muted)}
   overflow-wrap: anywhere;
 }
 
-  
+ /* PREMIUM PAGE HEADING */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 0;
+}
+
+.page-heading-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111;
+  color: #fff;
+  border-radius: 11px;
+  font-size: 21px;
+}
+
+.page-heading-text {
+  min-width: 0;
+}
+
+.page-heading-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: #777;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.4px;
+}
+
+.page-heading-title {
+  margin: 0 !important;
+  color: #111 !important;
+  font-size: 22px !important;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.page-heading-accent {
+  width: 38px;
+  height: 3px;
+  margin: 12px 0 18px 54px;
+  background: #111;
+  border-radius: 3px;
+}
+
+/* RECENT ENTRIES HEADING */
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.section-heading-icon {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 18px;
+}
+
+.section-heading-title {
+  margin: 0 !important;
+  color: #111 !important;
+  font-size: 16px !important;
+  font-weight: 750;
+}
+
+.section-heading-meta {
+  margin-left: auto;
+  color: #888;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+    } 
   
 </style>
 </head>
@@ -1201,7 +1289,14 @@ label{font-size:13px;color:var(--muted)}
      <!-- SALES ENTRY CARD -->
 
   <div class="card">
-    <h2>Sales Entry</h2>
+    <div class="page-heading">
+  <div class="page-heading-icon">▤</div>
+  <div class="page-heading-text">
+    <span class="page-heading-kicker">DAILY TRANSACTIONS</span>
+    <h2 class="page-heading-title">Sales Entry</h2>
+  </div>
+</div>
+<div class="page-heading-accent"></div>
 
     <div class="row">
       <div><label>Date</label><input id="sDate" type="date"></div>
@@ -1234,7 +1329,13 @@ label{font-size:13px;color:var(--muted)}
 
   <div class="card">
 
-    <div id="salesList"></div>
+  <div class="section-heading">
+    <div class="section-heading-icon">↻</div>
+    <h3 class="section-heading-title">Recent Entries</h3>
+    <span class="section-heading-meta">SALES HISTORY</span>
+  </div>
+
+  <div id="salesList"></div>
 
   </div>
 
