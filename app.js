@@ -2030,9 +2030,8 @@ function renderSales() {
   if (!$("salesList")) return;
 
   $("salesList").innerHTML =
-    "<h2>Recent Entries</h2>" +
-
-    sales
+  sales
+    
       .slice()
       .sort((a, b) =>
         (b.date || "").localeCompare(a.date || "")
