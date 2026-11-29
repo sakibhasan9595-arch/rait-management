@@ -83,7 +83,16 @@ button.approve-btn{
     transform: translate(-50%, 0);
   }
 }
-
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
   
 label{font-size:13px;color:var(--muted)}
 .home-grid{
