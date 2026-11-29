@@ -46,13 +46,16 @@ button.approve-btn{
 .good{background:#e8f6ee;color:#145b32}
 .bad{background:#fdecee;color:#8a1e2b}
   
+
 /* FLOATING TOAST NOTIFICATION */
 
 #notice.toast {
   position: fixed;
   left: 50%;
-  bottom: calc(85px + env(safe-area-inset-bottom));
+  top: 75px;
+  bottom: auto;
   transform: translateX(-50%);
+
   width: calc(100% - 32px);
   max-width: 500px;
   z-index: 99999;
@@ -66,7 +69,21 @@ button.approve-btn{
   font-size: 14px;
   font-weight: 600;
   text-align: center;
+
+  animation: toastSlideIn 0.3s ease-out;
 }
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
   
 label{font-size:13px;color:var(--muted)}
 .home-grid{
