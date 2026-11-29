@@ -74,8 +74,13 @@ function notice(msg, kind = "") {
   noticeBox.classList.remove("hidden");
 
   noticeTimer = setTimeout(() => {
+  noticeBox.style.animation = "toastSlideOut 0.3s ease-in forwards";
+
+  setTimeout(() => {
     noticeBox.classList.add("hidden");
-  }, 3000);
+    noticeBox.style.animation = "";
+  }, 300);
+}, 2700);
 }
 
 
