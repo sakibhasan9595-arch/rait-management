@@ -908,6 +908,72 @@ label{font-size:13px;color:var(--muted)}
   }
   
 
+
+/* =================================
+   PREMIUM HOME DASHBOARD CARDS
+================================= */
+
+.home-tile:not(.low-stock-alert) {
+  background: #f0f1f2;
+  border: none;
+  border-radius: 14px;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.07),
+    0 1px 3px rgba(0, 0, 0, 0.04);
+  color: #111;
+  transition: box-shadow 0.2s ease;
+}
+
+.home-tile-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.home-tile-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e3e5;
+  border-radius: 10px;
+  color: #222;
+}
+
+.home-tile-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.home-tile:not(.low-stock-alert) h3 {
+  color: #222;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.home-tile:not(.low-stock-alert) .home-metric {
+  color: #111;
+}
+
+.home-tile:not(.low-stock-alert) .muted {
+  color: #777;
+}
+
+/* FINANCIAL CARD SPACING */
+
+.home-finance-tile {
+  padding: 12px 14px;
+}
+
+.home-finance-tile .home-tile-heading {
+  margin-bottom: 5px;
+  }
+  
+
   
 </style>
 </head>
@@ -1106,19 +1172,48 @@ label{font-size:13px;color:var(--muted)}
 
   <div class="home-grid">
 
-    <button type="button" class="home-tile" id="openStockFromHome">
-      <h3>Current Stock Summary</h3>
-      <div class="home-metric" id="homeStockTotal">—</div>
-      <div class="muted" id="homeStockDetails">Loading stock...</div>
-      <div class="muted">Tap to view Stock →</div>
-    </button>
+    <!-- CURRENT STOCK SUMMARY -->
+<button type="button" class="home-tile" id="openStockFromHome">
 
-    <button type="button" class="home-tile" id="openReportsFromHome">
-      <h3>Today's Daily Sales Report</h3>
-      <div class="home-metric" id="homeSalesTotal">—</div>
-      <div class="muted" id="homeSalesDetails">Loading sales...</div>
-      <div class="muted">Tap to view Reports →</div>
-    </button>
+  <div class="home-tile-heading">
+    <span class="home-tile-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 2 9 5-9 5-9-5 9-5Z"/>
+        <path d="M3 7v10l9 5 9-5V7"/>
+        <path d="M12 12v10"/>
+      </svg>
+    </span>
+    <h3>Current Stock Summary</h3>
+  </div>
+
+  <div class="home-metric" id="homeStockTotal">—</div>
+  <div class="muted" id="homeStockDetails">Loading stock...</div>
+  <div class="muted">Tap to view Stock →</div>
+</button>
+
+
+<!-- TODAY'S SALES -->
+<button type="button" class="home-tile" id="openReportsFromHome">
+
+  <div class="home-tile-heading">
+    <span class="home-tile-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3v18h18"/>
+        <path d="m7 14 4-4 4 3 6-7"/>
+        <path d="M17 6h4v4"/>
+      </svg>
+    </span>
+    <h3>Today's Daily Sales Report</h3>
+  </div>
+
+  <div class="home-metric" id="homeSalesTotal">—</div>
+  <div class="muted" id="homeSalesDetails">Loading sales...</div>
+  <div class="muted">Tap to view Reports →</div>
+</button>
 
         <button type="button" class="home-tile low-stock-alert" id="openLowStockFromHome">
   <h3>⚠ Low Stock Alert</h3>
@@ -1128,17 +1223,48 @@ label{font-size:13px;color:var(--muted)}
         </button>
 
     
+<!-- PENDING DELIVERY -->
 <div class="home-tile home-finance-tile">
-  <h3>Pending Delivery Amount</h3>
+
+  <div class="home-tile-heading">
+    <span class="home-tile-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7h11v10H3z"/>
+        <path d="M14 10h4l3 3v4h-7z"/>
+        <circle cx="7.5" cy="18" r="2"/>
+        <circle cx="17.5" cy="18" r="2"/>
+      </svg>
+    </span>
+    <h3>Pending Delivery Amount</h3>
+  </div>
+
   <div class="home-metric" id="homeRemainingOrder">—</div>
   <div class="muted">Remaining Order Amount to Deliver</div>
 </div>
 
+
+<!-- OUTSTANDING CUSTOMER DUE -->
 <div class="home-tile home-finance-tile">
-  <h3>Outstanding Customer Due</h3>
+
+  <div class="home-tile-heading">
+    <span class="home-tile-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2"/>
+        <path d="M2 10h20"/>
+        <path d="M6 15h4"/>
+        <path d="M16 15h2"/>
+      </svg>
+    </span>
+    <h3>Outstanding Customer Due</h3>
+  </div>
+
   <div class="home-metric" id="homeRemainingDue">—</div>
   <div class="muted">Remaining Due Amount to Collect</div>
-</div>
+    </div>
     
 
   </div>
