@@ -1274,6 +1274,7 @@ async function refreshAll() {
     renderProducts();
 renderProductsGallery();
 renderSaleProductPicker();
+    renderReports();
   }
 
   if (profile?.role === "owner") {
