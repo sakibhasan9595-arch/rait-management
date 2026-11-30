@@ -3085,11 +3085,16 @@ function renderTopSellingProducts() {
         ${topProducts.map((item, index) => {
 
           const product =
-            products.find(p => p.id === item.productId) ||
-            products.find(p =>
-              p.name === item.name &&
-              (p.variant || "") === item.variant
-            );
+  products.find(p =>
+    String(p.id || "").trim() ===
+    String(item.productId || "").trim()
+  ) ||
+  products.find(p =>
+    String(p.name || "").trim().toLowerCase() ===
+    String(item.name || "").trim().toLowerCase() &&
+    String(p.variant || "").trim().toLowerCase() ===
+    String(item.variant || "").trim().toLowerCase()
+  );
 
           const imageURL =
             product?.imageUrl ||
