@@ -3698,6 +3698,360 @@ setupSaleProductPicker();
 
 
 // ==========================================
+// BUSINESS ANALYSIS: SALES ANALYSIS
+// ==========================================
+
+(() => {
+
+  let salesMode = "daily";
+  let salesWindowOffset = 0;
+  let salesSelectedYear = new Date().getFullYear();
+
+  const dayMs = 86400000;
+
+  function dateKey(date) {
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function parseDate(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function shiftDate(date, days) {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+
+  function periodLabel(date, mode) {
+    if (mode === "daily") {
+      return date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short"
+      });
+    }
+
+    if (mode === "weekly") {
+      return date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short"
+      });
+    }
+
+    return date.toLocaleDateString("en-GB", {
+      month: "short"
+    });
+  }
+
+  function getSalesTotal(start, end) {
+    return sales.reduce((sum, sale) => {
+      if (
+        !sale.date ||
+        sale.date < dateKey(start) ||
+        sale.date > dateKey(end)
+      ) return sum;
+
+      return sum + Number(sale.order || 0);
+    }, 0);
+  }
+
+  function renderSalesAnalysis() {
+
+    const chart = $("salesAnalysisChart");
+    if (!chart) return;
+
+    const todayDate = parseDate(today());
+    let periods = [];
+    let previousTotal = 0;
+    let periodName = "";
+
+    if (salesMode === "daily") {
+
+      const start = shiftDate(
+        todayDate,
+        -6 + salesWindowOffset * 7
+      );
+      const end = shiftDate(start, 6);
+
+      periods = Array.from({ length: 7 }, (_, i) => {
+        const date = shiftDate(start, i);
+
+        return {
+          label: periodLabel(date, "daily"),
+          total: getSalesTotal(date, date)
+        };
+      });
+
+      previousTotal = getSalesTotal(
+        shiftDate(start, -7),
+        shiftDate(start, -1)
+      );
+
+      $("salesAnalysisPeriodLabel").textContent =
+        `${dateKey(start)} – ${dateKey(end)}`;
+
+      $("salesAnalysisYearWrap").classList.add("hidden");
+
+      periodName = "Day";
+    }
+
+    if (salesMode === "weekly") {
+
+      const currentWeekStart = shiftDate(
+        todayDate,
+        -((todayDate.getDay() + 6) % 7)
+      );
+
+      const endWeekStart = shiftDate(
+        currentWeekStart,
+        salesWindowOffset * 56
+      );
+
+      const firstWeekStart = shiftDate(endWeekStart, -49);
+
+      periods = Array.from({ length: 8 }, (_, i) => {
+        const start = shiftDate(firstWeekStart, i * 7);
+        const end = shiftDate(start, 6);
+
+        return {
+          label: `W${i + 1}`,
+          total: getSalesTotal(start, end),
+          start,
+          end
+        };
+      });
+
+      previousTotal = getSalesTotal(
+        shiftDate(firstWeekStart, -56),
+        shiftDate(firstWeekStart, -1)
+      );
+
+      $("salesAnalysisPeriodLabel").textContent =
+        `${dateKey(firstWeekStart)} – ${dateKey(endWeekStart)}`;
+
+      $("salesAnalysisYearWrap").classList.add("hidden");
+
+      periodName = "Week";
+    }
+
+    if (salesMode === "monthly") {
+
+      $("salesAnalysisYearWrap").classList.remove("hidden");
+
+      periods = Array.from({ length: 12 }, (_, i) => {
+        const start = new Date(salesSelectedYear, i, 1);
+        const end = new Date(salesSelectedYear, i + 1, 0);
+
+        return {
+          label: periodLabel(start, "monthly"),
+          total: getSalesTotal(start, end)
+        };
+      });
+
+      previousTotal = getSalesTotal(
+        new Date(salesSelectedYear - 1, 0, 1),
+        new Date(salesSelectedYear - 1, 11, 31)
+      );
+
+      $("salesAnalysisPeriodLabel").textContent =
+        String(salesSelectedYear);
+
+      periodName = "Month";
+    }
+
+    const total = periods.reduce(
+      (sum, p) => sum + p.total, 0
+    );
+
+    const average = total / periods.length;
+
+    const highest = periods.reduce(
+      (a, b) => b.total > a.total ? b : a
+    );
+
+    const lowest = periods.reduce(
+      (a, b) => b.total < a.total ? b : a
+    );
+
+    const growth = previousTotal === 0
+      ? (total === 0 ? 0 : null)
+      : ((total - previousTotal) / previousTotal) * 100;
+
+    $("salesMetricTotal").textContent = money(total);
+    $("salesMetricAverage").textContent = money(average);
+
+    $("salesMetricHighest").textContent =
+      `${highest.label} · ${money(highest.total)}`;
+
+    $("salesMetricLowest").textContent =
+      `${lowest.label} · ${money(lowest.total)}`;
+
+    $("salesMetricGrowth").textContent =
+      growth === null
+        ? "No previous period data"
+        : `${growth > 0 ? "+" : ""}${growth.toFixed(1)}%`;
+
+    const maxValue = Math.max(
+      ...periods.map(p => p.total),
+      1
+    );
+
+    chart.innerHTML = `
+      <div style="
+        display:flex;
+        align-items:flex-end;
+        gap:6px;
+        height:175px;
+        padding:8px 2px 0;
+        border-bottom:1px solid #ccc;
+      ">
+        ${periods.map((p, i) => {
+          const height = Math.max(
+            3,
+            (p.total / maxValue) * 125
+          );
+
+          return `
+            <div style="
+              flex:1;
+              min-width:0;
+              height:100%;
+              display:flex;
+              flex-direction:column;
+              justify-content:flex-end;
+              align-items:center;
+              gap:6px;
+            ">
+              <span style="
+                font-size:9px;
+                color:#555;
+                white-space:nowrap;
+              ">${p.total ? Math.round(p.total).toLocaleString("en-BD") : ""}</span>
+
+              <div style="
+                width:100%;
+                max-width:32px;
+                height:${height}px;
+                background:${p.total === highest.total ? "#111" : "#bdbdbd"};
+                border-radius:5px 5px 0 0;
+              "></div>
+
+              <span style="
+                font-size:10px;
+                color:#555;
+              ">${p.label}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    const nextButton = $("salesAnalysisNext");
+
+    if (nextButton) {
+      nextButton.disabled =
+        salesMode === "daily"
+          ? salesWindowOffset >= 0
+          : salesMode === "weekly"
+            ? salesWindowOffset >= 0
+            : false;
+
+      nextButton.style.opacity =
+        nextButton.disabled ? "0.35" : "1";
+    }
+
+  }
+
+  function setSalesMode(mode) {
+
+    salesMode = mode;
+    salesWindowOffset = 0;
+
+    ["daily", "weekly", "monthly"].forEach(name => {
+      const button = $("sales" +
+        name.charAt(0).toUpperCase() + name.slice(1) +
+        "Tab");
+
+      if (!button) return;
+
+      button.classList.toggle("secondary", name !== mode);
+    });
+
+    renderSalesAnalysis();
+  }
+
+  $("salesDailyTab")?.addEventListener("click", () =>
+    setSalesMode("daily")
+  );
+
+  $("salesWeeklyTab")?.addEventListener("click", () =>
+    setSalesMode("weekly")
+  );
+
+  $("salesMonthlyTab")?.addEventListener("click", () =>
+    setSalesMode("monthly")
+  );
+
+  $("salesAnalysisPrev")?.addEventListener("click", () => {
+
+    if (salesMode === "monthly") {
+      salesSelectedYear--;
+      $("salesAnalysisYear").value = salesSelectedYear;
+    } else {
+      salesWindowOffset--;
+    }
+
+    renderSalesAnalysis();
+  });
+
+  $("salesAnalysisNext")?.addEventListener("click", () => {
+
+    if (salesMode === "monthly") {
+      salesSelectedYear++;
+      $("salesAnalysisYear").value = salesSelectedYear;
+    } else if (salesWindowOffset < 0) {
+      salesWindowOffset++;
+    }
+
+    renderSalesAnalysis();
+  });
+
+  const yearSelect = $("salesAnalysisYear");
+
+  if (yearSelect) {
+
+    const currentYear = new Date().getFullYear();
+
+    for (let year = currentYear; year >= currentYear - 10; year--) {
+      const option = document.createElement("option");
+      option.value = year;
+      option.textContent = year;
+      yearSelect.appendChild(option);
+    }
+
+    yearSelect.value = salesSelectedYear;
+
+    yearSelect.addEventListener("change", () => {
+      salesSelectedYear = Number(yearSelect.value);
+      renderSalesAnalysis();
+    });
+  }
+
+  $("openAnalysisFromHome")?.addEventListener(
+    "click",
+    renderSalesAnalysis
+  );
+
+})();
+      
+
+
+// ==========================================
 // SERVICE WORKER
 // ==========================================
 
