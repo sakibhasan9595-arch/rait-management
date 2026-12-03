@@ -637,6 +637,7 @@ $("profilePhotoInput").addEventListener("change", async () => {
   "salesPanel",
   "stockPanel",
   "reportsPanel",
+  "analysisPanel",
   "myProfilePanel",
   "membersPanel",
   "usersPanel",
@@ -713,6 +714,27 @@ $("openStockFromHome")?.addEventListener("click", () => {
 $("openReportsFromHome")?.addEventListener("click", () => {
   document.querySelector('[data-tab="reportsPanel"]')?.click();
 });
+
+$("openAnalysisFromHome")?.addEventListener("click", () => {
+
+  [
+    "homePanel",
+    "salesPanel",
+    "stockPanel",
+    "reportsPanel",
+    "analysisPanel",
+    "myProfilePanel",
+    "membersPanel",
+    "usersPanel",
+    "productsGalleryPanel",
+    "barcodeScannerPanel",
+    "productDetailsPanel"
+  ].forEach(hide);
+
+  show("analysisPanel");
+
+});
+
 
 $("openLowStockFromHome")?.addEventListener("click", () => {
   document.querySelector('[data-tab="stockPanel"]')?.click();
