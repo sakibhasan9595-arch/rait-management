@@ -3773,9 +3773,10 @@ setupSaleProductPicker();
     if (salesMode === "daily") {
 
       const start = shiftDate(
-        todayDate,
-        -6 + salesWindowOffset * 7
-      );
+  todayDate,
+  -((todayDate.getDay() + 1) % 7) +
+  salesWindowOffset * 7
+);
       const end = shiftDate(start, 6);
 
       periods = Array.from({ length: 7 }, (_, i) => {
@@ -3804,7 +3805,7 @@ setupSaleProductPicker();
 
       const currentWeekStart = shiftDate(
         todayDate,
-        -((todayDate.getDay() + 6) % 7)
+        -((todayDate.getDay() + 1) % 7)
       );
 
       const endWeekStart = shiftDate(
