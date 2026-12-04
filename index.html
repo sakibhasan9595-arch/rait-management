@@ -1538,6 +1538,83 @@ label{font-size:13px;color:var(--muted)}
   <div id="topSellingProducts" class="top-selling-section"></div>
 
 </div>
+
+  
+<!-- COLLECTION ANALYSIS -->
+
+<div id="collectionAnalysisSection" style="margin-top:30px;">
+
+  <div style="margin-bottom:15px;">
+    <span class="muted">PAYMENT PERFORMANCE</span>
+    <h3 style="margin:4px 0 0;">Collection Analysis</h3>
+  </div>
+
+  <div class="tabs" style="margin-top:15px;">
+    <button type="button" id="collectionDailyTab">Daily</button>
+    <button type="button" class="secondary" id="collectionWeeklyTab">Weekly</button>
+    <button type="button" class="secondary" id="collectionMonthlyTab">Monthly</button>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;">
+
+    <button type="button" class="secondary"
+      id="collectionPrev"
+      style="width:42px;min-width:42px;margin:0;">‹</button>
+
+    <div id="collectionPeriodLabel"
+      style="text-align:center;font-weight:700;flex:1;">
+      Current Week
+    </div>
+
+    <button type="button" class="secondary"
+      id="collectionNext"
+      style="width:42px;min-width:42px;margin:0;">›</button>
+
+  </div>
+
+  <div id="collectionYearWrap" class="hidden" style="margin-top:10px;">
+    <label for="collectionYear">Select Year</label>
+    <select id="collectionYear"></select>
+  </div>
+
+  <div style="margin-top:15px;padding:14px;border:1px solid #e5e5e5;border-radius:12px;background:#fff;">
+
+    <div id="collectionChart" style="min-height:190px;">
+      <p class="muted">Collection chart loading...</p>
+    </div>
+
+  </div>
+
+  <div style="margin-top:16px;">
+    <h3>Collection Summary</h3>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+
+      <div class="item" style="margin:0;">
+        <div class="muted">CASH COLLECTION</div>
+        <b id="collectionMetricCash">৳0</b>
+      </div>
+
+      <div class="item" style="margin:0;">
+        <div class="muted">CREDIT SALES</div>
+        <b id="collectionMetricCredit">৳0</b>
+      </div>
+
+      <div class="item" style="margin:0;">
+        <div class="muted">DUE COLLECTION</div>
+        <b id="collectionMetricDue">৳0</b>
+      </div>
+
+      <div class="item" style="margin:0;">
+        <div class="muted">TOTAL COLLECTION</div>
+        <b id="collectionMetricTotal">৳0</b>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+  
   
 
 </section>
