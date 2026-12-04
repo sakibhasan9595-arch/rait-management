@@ -4049,7 +4049,387 @@ setupSaleProductPicker();
   );
 
 })();
-      
+
+
+// ==========================================
+// BUSINESS ANALYSIS: COLLECTION ANALYSIS
+// ==========================================
+
+(() => {
+
+  let collectionMode = "daily";
+  let collectionOffset = 0;
+  let collectionYear = new Date().getFullYear();
+
+  function collectionDateKey(date) {
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function collectionParseDate(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function collectionShiftDate(date, days) {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+
+  function collectionGetTotals(start, end) {
+
+    const totals = {
+      cash: 0,
+      credit: 0,
+      due: 0,
+      total: 0
+    };
+
+    sales.forEach(sale => {
+
+      if (
+        !sale.date ||
+        sale.date < collectionDateKey(start) ||
+        sale.date > collectionDateKey(end)
+      ) return;
+
+      totals.cash += Number(sale.cash || 0);
+      totals.credit += Number(sale.credit || 0);
+      totals.due += Number(sale.dueCollection || 0);
+      totals.total += Number(sale.totalCollection || 0);
+
+    });
+
+    return totals;
+  }
+
+  function renderCollectionAnalysis() {
+
+    const chart = $("collectionChart");
+    if (!chart) return;
+
+    const todayDate = collectionParseDate(today());
+    let periods = [];
+
+    if (collectionMode === "daily") {
+
+      const start = collectionShiftDate(
+        todayDate,
+        -((todayDate.getDay() + 1) % 7) +
+        collectionOffset * 7
+      );
+
+      periods = Array.from({ length: 7 }, (_, i) => {
+
+        const date = collectionShiftDate(start, i);
+        const totals = collectionGetTotals(date, date);
+
+        return {
+          label: date.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short"
+          }),
+          ...totals
+        };
+
+      });
+
+      $("collectionPeriodLabel").textContent =
+        `${collectionDateKey(start)} – ${collectionDateKey(collectionShiftDate(start, 6))}`;
+
+      $("collectionYearWrap").classList.add("hidden");
+    }
+
+    if (collectionMode === "weekly") {
+
+      const currentStart = collectionShiftDate(
+        todayDate,
+        -((todayDate.getDay() + 1) % 7)
+      );
+
+      const endStart = collectionShiftDate(
+        currentStart,
+        collectionOffset * 56
+      );
+
+      const firstStart = collectionShiftDate(endStart, -49);
+
+      periods = Array.from({ length: 8 }, (_, i) => {
+
+        const start = collectionShiftDate(firstStart, i * 7);
+        const end = collectionShiftDate(start, 6);
+        const totals = collectionGetTotals(start, end);
+
+        return {
+          label: `W${i + 1}`,
+          ...totals
+        };
+
+      });
+
+      $("collectionPeriodLabel").textContent =
+        `${collectionDateKey(firstStart)} – ${collectionDateKey(endStart)}`;
+
+      $("collectionYearWrap").classList.add("hidden");
+    }
+
+    if (collectionMode === "monthly") {
+
+      $("collectionYearWrap").classList.remove("hidden");
+
+      periods = Array.from({ length: 12 }, (_, i) => {
+
+        const start = new Date(collectionYear, i, 1);
+        const end = new Date(collectionYear, i + 1, 0);
+        const totals = collectionGetTotals(start, end);
+
+        return {
+          label: start.toLocaleDateString("en-GB", {
+            month: "short"
+          }),
+          ...totals
+        };
+
+      });
+
+      $("collectionPeriodLabel").textContent =
+        String(collectionYear);
+    }
+
+    const totalCash = periods.reduce(
+      (sum, p) => sum + p.cash, 0
+    );
+
+    const totalCredit = periods.reduce(
+      (sum, p) => sum + p.credit, 0
+    );
+
+    const totalDue = periods.reduce(
+      (sum, p) => sum + p.due, 0
+    );
+
+    const totalCollection = periods.reduce(
+      (sum, p) => sum + p.total, 0
+    );
+
+    $("collectionMetricCash").textContent = money(totalCash);
+    $("collectionMetricCredit").textContent = money(totalCredit);
+    $("collectionMetricDue").textContent = money(totalDue);
+    $("collectionMetricTotal").textContent = money(totalCollection);
+
+    // GROUPED BAR CHART
+
+    const maxValue = Math.max(
+      ...periods.flatMap(p => [
+        p.cash,
+        p.credit,
+        p.due
+      ]),
+      1
+    );
+
+    chart.innerHTML = `
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:14px;
+        flex-wrap:wrap;
+        margin-bottom:15px;
+        font-size:11px;
+      ">
+        <span>■ Cash</span>
+        <span style="color:#858585;">■ Credit</span>
+        <span style="color:#c8c8c8;">■ Due Collection</span>
+      </div>
+
+      <div style="
+        display:flex;
+        align-items:flex-end;
+        gap:5px;
+        height:180px;
+        padding:8px 2px 0;
+        border-bottom:1px solid #ccc;
+      ">
+
+        ${periods.map(p => {
+
+          const bars = [
+            { value: p.cash, color: "#171717" },
+            { value: p.credit, color: "#858585" },
+            { value: p.due, color: "#c8c8c8" }
+          ];
+
+          return `
+            <div style="
+              flex:1;
+              min-width:0;
+              height:100%;
+              display:flex;
+              flex-direction:column;
+              justify-content:flex-end;
+              align-items:center;
+            ">
+
+              <div style="
+                flex:1;
+                width:100%;
+                display:flex;
+                align-items:flex-end;
+                justify-content:center;
+                gap:2px;
+              ">
+
+                ${bars.map(b => `
+                  <div
+                    title="${money(b.value)}"
+                    style="
+                      width:30%;
+                      max-width:12px;
+                      height:${Math.max(
+                        b.value > 0 ? 2 : 0,
+                        (b.value / maxValue) * 125
+                      )}px;
+                      background:${b.color};
+                      border-radius:3px 3px 0 0;
+                    "
+                  ></div>
+                `).join("")}
+
+              </div>
+
+              <span style="
+                font-size:9px;
+                color:#555;
+                margin-top:6px;
+                white-space:nowrap;
+              ">${p.label}</span>
+
+            </div>
+          `;
+
+        }).join("")}
+
+      </div>
+    `;
+
+    const prev = $("collectionPrev");
+    const next = $("collectionNext");
+
+    if (prev) prev.disabled = false;
+
+    if (next) {
+      next.disabled =
+        collectionMode === "monthly"
+          ? collectionYear >= new Date().getFullYear()
+          : collectionOffset >= 0;
+
+      next.style.opacity = next.disabled ? "0.35" : "1";
+    }
+
+    if (prev) {
+      prev.style.opacity = "1";
+    }
+
+  }
+
+  function setCollectionMode(mode) {
+
+    collectionMode = mode;
+    collectionOffset = 0;
+
+    ["daily", "weekly", "monthly"].forEach(name => {
+
+      const button = $("collection" +
+        name.charAt(0).toUpperCase() + name.slice(1) +
+        "Tab");
+
+      if (button) {
+        button.classList.toggle("secondary", name !== mode);
+      }
+
+    });
+
+    renderCollectionAnalysis();
+  }
+
+  $("collectionDailyTab")?.addEventListener("click", () =>
+    setCollectionMode("daily")
+  );
+
+  $("collectionWeeklyTab")?.addEventListener("click", () =>
+    setCollectionMode("weekly")
+  );
+
+  $("collectionMonthlyTab")?.addEventListener("click", () =>
+    setCollectionMode("monthly")
+  );
+
+  $("collectionPrev")?.addEventListener("click", () => {
+
+    if (collectionMode === "monthly") {
+      collectionYear--;
+      $("collectionYear").value = collectionYear;
+    } else {
+      collectionOffset--;
+    }
+
+    renderCollectionAnalysis();
+  });
+
+  $("collectionNext")?.addEventListener("click", () => {
+
+    if (collectionMode === "monthly") {
+
+      if (collectionYear < new Date().getFullYear()) {
+        collectionYear++;
+        $("collectionYear").value = collectionYear;
+      }
+
+    } else if (collectionOffset < 0) {
+      collectionOffset++;
+    }
+
+    renderCollectionAnalysis();
+  });
+
+  const yearSelect = $("collectionYear");
+
+  if (yearSelect) {
+
+    const currentYear = new Date().getFullYear();
+
+    for (
+      let year = currentYear;
+      year >= currentYear - 10;
+      year--
+    ) {
+      const option = document.createElement("option");
+      option.value = year;
+      option.textContent = year;
+      yearSelect.appendChild(option);
+    }
+
+    yearSelect.value = collectionYear;
+
+    yearSelect.addEventListener("change", () => {
+      collectionYear = Number(yearSelect.value);
+      renderCollectionAnalysis();
+    });
+
+  }
+
+  $("openAnalysisFromHome")?.addEventListener(
+    "click",
+    renderCollectionAnalysis
+  );
+
+})();
+          
 
 
 // ==========================================
