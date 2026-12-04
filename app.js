@@ -4735,7 +4735,288 @@ setupSaleProductPicker();
 
 })();
              
+// STOCK TURNOVER ANALYSIS
+(() => {
+  const $ = id => document.getElementById(id);
+  const DAY = 86400000;
 
+  let mode = "daily";
+  let offset = 0;
+  let selectedYear = new Date().getFullYear();
+
+  const ids = {
+    daily: "stockTurnoverDailyTab",
+    weekly: "stockTurnoverWeeklyTab",
+    monthly: "stockTurnoverMonthlyTab"
+  };
+
+  function dateObj(value) {
+    const [y, m, d] = value.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function dateStr(date) {
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function addDays(date, days) {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+
+  function getPeriod() {
+    const now = dateObj(today());
+
+    if (mode === "monthly") {
+      return {
+        start: new Date(selectedYear, 0, 1),
+        end: new Date(selectedYear, 11, 31),
+        days: (new Date(selectedYear + 1, 0, 1) - new Date(selectedYear, 0, 1)) / DAY
+      };
+    }
+
+    const currentSaturday = addDays(
+      now,
+      -((now.getDay() + 1) % 7)
+    );
+
+    const weeks = mode === "daily" ? 1 : 8;
+    const start = addDays(currentSaturday, offset * weeks * 7);
+    const end = addDays(start, weeks * 7 - 1);
+
+    return {
+      start,
+      end,
+      days: weeks * 7
+    };
+  }
+
+  function getProductId(item) {
+    return item.productId || item.product || item.id || "";
+  }
+
+  function getQuantity(item) {
+    return Number(item.quantity || item.qty || 0);
+  }
+
+  function getPeriodData(start, end) {
+    const startStr = dateStr(start);
+    const endStr = dateStr(end);
+    const dayCount = (dateObj(endStr) - dateObj(startStr)) / DAY + 1;
+
+    let totalSold = 0;
+    let totalAverage = 0;
+    const rows = [];
+
+    (products || []).forEach(product => {
+      const pid = String(product.id);
+      const opening = Number(product.opening || 0);
+
+      const productRestocks = (restocks || []).filter(r =>
+        String(r.productId || r.product) === pid &&
+        r.date <= endStr
+      );
+
+      const productSales = (sales || []).filter(s =>
+        s.date <= endStr
+      );
+
+      const soldByDate = {};
+      productSales.forEach(sale => {
+        getSaleItems(sale).forEach(item => {
+          if (String(getProductId(item)) === pid && sale.date >= startStr) {
+            soldByDate[sale.date] =
+              (soldByDate[sale.date] || 0) + getQuantity(item);
+          }
+        });
+      });
+
+      const restockByDate = {};
+      productRestocks.forEach(r => {
+        if (r.date) {
+          restockByDate[r.date] =
+            (restockByDate[r.date] || 0) + Number(r.quantity || r.qty || 0);
+        }
+      });
+
+      let stock = opening;
+
+      const allDates = [
+        ...Object.keys(restockByDate),
+        ...productSales.filter(s => s.date < startStr).map(s => s.date)
+      ];
+
+      const earlierRestocks = productRestocks
+        .filter(r => r.date < startStr)
+        .reduce((sum, r) => sum + Number(r.quantity || r.qty || 0), 0);
+
+      const earlierSales = productSales
+        .filter(s => s.date < startStr)
+        .reduce((sum, sale) => {
+          return sum + getSaleItems(sale).reduce((itemSum, item) =>
+            itemSum +
+            (String(getProductId(item)) === pid ? getQuantity(item) : 0), 0);
+        }, 0);
+
+      stock += earlierRestocks - earlierSales;
+
+      let stockTotal = 0;
+      let unitsSold = 0;
+
+      for (let i = 0; i < dayCount; i++) {
+        const day = dateStr(addDays(start, i));
+
+        stock += Number(restockByDate[day] || 0);
+        stock -= Number(soldByDate[day] || 0);
+
+        stockTotal += stock;
+        unitsSold += Number(soldByDate[day] || 0);
+      }
+
+      const average = stockTotal / dayCount;
+      const turnover = average > 0 ? unitsSold / average : 0;
+      const inventoryDays = turnover > 0 ? dayCount / turnover : 0;
+
+      totalSold += unitsSold;
+      totalAverage += average;
+
+      rows.push({
+        name: product.name || "Unnamed Product",
+        variant: product.variant || "",
+        sold: unitsSold,
+        average,
+        turnover,
+        days: inventoryDays
+      });
+    });
+
+    const turnover = totalAverage > 0 ? totalSold / totalAverage : 0;
+
+    return {
+      totalSold,
+      average: totalAverage,
+      turnover,
+      days: turnover > 0 ? dayCount / turnover : 0,
+      rows: rows.sort((a, b) => b.turnover - a.turnover)
+    };
+  }
+
+  function render() {
+    const period = getPeriod();
+    const data = getPeriodData(period.start, period.end);
+
+    const label = $("stockTurnoverPeriodLabel");
+    if (label) {
+      label.textContent = mode === "monthly"
+        ? String(selectedYear)
+        : `${dateStr(period.start)} – ${dateStr(period.end)}`;
+    }
+
+    $("stockTurnoverMetricSold").textContent =
+      data.totalSold.toLocaleString();
+
+    $("stockTurnoverMetricAverage").textContent =
+      data.average.toFixed(2);
+
+    $("stockTurnoverMetricRate").textContent =
+      data.turnover.toFixed(2) + "×";
+
+    $("stockTurnoverMetricDays").textContent =
+      data.days > 0 ? data.days.toFixed(1) + " days" : "—";
+
+    $("stockTurnoverProductList").innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;min-width:520px;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:10px;">Product</th>
+              <th style="text-align:right;padding:10px;">Units Sold</th>
+              <th style="text-align:right;padding:10px;">Avg. Stock</th>
+              <th style="text-align:right;padding:10px;">Turnover</th>
+              <th style="text-align:right;padding:10px;">Days</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.rows.map(p => `
+              <tr>
+                <td style="padding:10px;">
+                  ${esc(p.name)}${p.variant ? " — " + esc(p.variant) : ""}
+                </td>
+                <td style="text-align:right;padding:10px;">${p.sold.toLocaleString()}</td>
+                <td style="text-align:right;padding:10px;">${p.average.toFixed(2)}</td>
+                <td style="text-align:right;padding:10px;">${p.turnover.toFixed(2)}×</td>
+                <td style="text-align:right;padding:10px;">${p.days > 0 ? p.days.toFixed(1) : "—"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    offset = 0;
+
+    Object.entries(ids).forEach(([key, id]) => {
+      $(id)?.classList.toggle("secondary", key !== mode);
+    });
+
+    $("stockTurnoverYearWrap").classList.toggle("hidden", mode !== "monthly");
+    render();
+  }
+
+  Object.entries(ids).forEach(([key, id]) => {
+    $(id)?.addEventListener("click", () => setMode(key));
+  });
+
+  $("stockTurnoverPrev")?.addEventListener("click", () => {
+    if (mode === "monthly") {
+      selectedYear--;
+      $("stockTurnoverYear").value = selectedYear;
+    } else {
+      offset--;
+    }
+    render();
+  });
+
+  $("stockTurnoverNext")?.addEventListener("click", () => {
+    if (mode === "monthly") {
+      if (selectedYear >= new Date().getFullYear()) return;
+      selectedYear++;
+      $("stockTurnoverYear").value = selectedYear;
+    } else {
+      const current = getPeriod();
+      if (current.end >= dateObj(today())) return;
+      offset++;
+    }
+    render();
+  });
+
+  const yearSelect = $("stockTurnoverYear");
+  if (yearSelect) {
+    const currentYear = new Date().getFullYear();
+    yearSelect.innerHTML = Array.from(
+      { length: 11 },
+      (_, i) => `<option value="${currentYear - 10 + i}">${currentYear - 10 + i}</option>`
+    ).join("");
+
+    yearSelect.value = selectedYear;
+    yearSelect.addEventListener("change", () => {
+      selectedYear = Number(yearSelect.value);
+      render();
+    });
+  }
+
+  $("openAnalysisFromHome")?.addEventListener("click", render);
+
+  render();
+})();
 
 // ==========================================
 // SERVICE WORKER
