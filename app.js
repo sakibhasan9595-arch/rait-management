@@ -4431,12 +4431,12 @@ setupSaleProductPicker();
 })();
 
 
+
 // ==========================================
 // BUSINESS ANALYSIS: STOCK MOVEMENT ANALYSIS
 // ==========================================
 
 (() => {
-
   let stockMovementMode = "daily";
   let stockMovementOffset = 0;
   let stockMovementYear = new Date().getFullYear();
@@ -4461,7 +4461,6 @@ setupSaleProductPicker();
   }
 
   function smGetProductMovement(product, start, end) {
-
     const startKey = smDateKey(start);
     const endKey = smDateKey(end);
 
@@ -4471,13 +4470,11 @@ setupSaleProductPicker();
         r.date >= startKey &&
         r.date <= endKey
       )
-      .reduce(
-        (sum, r) => sum + Number(r.quantity || 0),
-        0
+      .reduce((sum, r) =>
+        sum + Number(r.quantity || 0), 0
       );
 
     const stockOut = sales.reduce((sum, sale) => {
-
       if (
         !sale.date ||
         sale.date < startKey ||
@@ -4486,14 +4483,11 @@ setupSaleProductPicker();
 
       const quantity = getSaleItems(sale)
         .filter(item => item.productId === product.id)
-        .reduce(
-          (total, item) =>
-            total + Number(item.quantity || 0),
-          0
+        .reduce((total, item) =>
+          total + Number(item.quantity || 0), 0
         );
 
       return sum + quantity;
-
     }, 0);
 
     return {
@@ -4504,17 +4498,13 @@ setupSaleProductPicker();
   }
 
   function renderStockMovementAnalysis() {
-
     const list = $("stockMovementProductList");
     if (!list) return;
 
     const todayDate = smParseDate(today());
-
-    let start;
-    let end;
+    let start, end;
 
     if (stockMovementMode === "daily") {
-
       start = smShiftDate(
         todayDate,
         -((todayDate.getDay() + 1) % 7) +
@@ -4530,7 +4520,6 @@ setupSaleProductPicker();
     }
 
     if (stockMovementMode === "weekly") {
-
       const currentStart = smShiftDate(
         todayDate,
         -((todayDate.getDay() + 1) % 7)
@@ -4551,12 +4540,10 @@ setupSaleProductPicker();
     }
 
     if (stockMovementMode === "monthly") {
-
       start = new Date(stockMovementYear, 0, 1);
       end = new Date(stockMovementYear, 11, 31);
 
       $("stockMovementYearWrap").classList.remove("hidden");
-
       $("stockMovementPeriodLabel").textContent =
         String(stockMovementYear);
     }
@@ -4567,13 +4554,11 @@ setupSaleProductPicker();
     }));
 
     const totalIn = movements.reduce(
-      (sum, item) => sum + item.stockIn,
-      0
+      (sum, item) => sum + item.stockIn, 0
     );
 
     const totalOut = movements.reduce(
-      (sum, item) => sum + item.stockOut,
-      0
+      (sum, item) => sum + item.stockOut, 0
     );
 
     const net = totalIn - totalOut;
@@ -4587,90 +4572,90 @@ setupSaleProductPicker();
     $("stockMovementMetricNet").textContent =
       `${net > 0 ? "+" : ""}${net.toLocaleString("en-BD")} Units`;
 
+    // PRODUCT-WISE TABLE
+
     if (!movements.length) {
-
-      list.innerHTML = `
-        <p class="muted">
-          এখনো কোনো Product যোগ করা হয়নি।
-        </p>
-      `;
-
+      list.innerHTML =
+        `<p class="muted">এখনো কোনো Product যোগ করা হয়নি।</p>`;
     } else {
-
-      list.innerHTML = movements.map(item => {
-
-        const productName =
-          `${item.product.name || ""} — ${item.product.variant || ""}`;
-
-        return `
-          <div class="item" style="
-            margin-bottom:10px;
-            padding:13px;
+      list.innerHTML = `
+        <div style="
+          width:100%;
+          overflow-x:auto;
+          border:1px solid #e5e5e5;
+          border-radius:10px;
+          background:#fff;
+        ">
+          <table style="
+            width:100%;
+            min-width:480px;
+            border-collapse:collapse;
+            font-size:12px;
           ">
+            <thead>
+              <tr style="background:#f3f3f3;">
+                <th style="padding:12px 9px;text-align:left;">PRODUCT</th>
+                <th style="padding:12px 9px;text-align:right;">STOCK IN</th>
+                <th style="padding:12px 9px;text-align:right;">STOCK OUT</th>
+                <th style="padding:12px 9px;text-align:right;">NET</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${movements.map(item => {
+                const name =
+                  `${item.product.name || ""} — ${item.product.variant || ""}`;
 
-            <div style="
-              font-weight:700;
-              margin-bottom:10px;
-              overflow-wrap:anywhere;
-            ">
-              ${esc(productName)}
-            </div>
+                return `
+                  <tr style="border-top:1px solid #eee;">
+                    <td style="
+                      padding:11px 9px;
+                      text-align:left;
+                      font-weight:650;
+                      overflow-wrap:anywhere;
+                    ">${esc(name)}</td>
 
-            <div style="
-              display:grid;
-              grid-template-columns:1fr 1fr;
-              gap:10px;
-            ">
+                    <td style="padding:11px 9px;text-align:right;">
+                      ${item.stockIn.toLocaleString("en-BD")}
+                    </td>
 
-              <div>
-                <div class="muted">STOCK IN</div>
-                <b>${item.stockIn.toLocaleString("en-BD")}</b>
-              </div>
+                    <td style="padding:11px 9px;text-align:right;">
+                      ${item.stockOut.toLocaleString("en-BD")}
+                    </td>
 
-              <div>
-                <div class="muted">STOCK OUT</div>
-                <b>${item.stockOut.toLocaleString("en-BD")}</b>
-              </div>
-
-              <div style="grid-column:1 / -1;padding-top:8px;border-top:1px solid #eee;">
-                <div class="muted">NET MOVEMENT</div>
-                <b>
-                  ${item.net > 0 ? "+" : ""}${item.net.toLocaleString("en-BD")}
-                </b>
-              </div>
-
-            </div>
-
-          </div>
-        `;
-
-      }).join("");
-
+                    <td style="
+                      padding:11px 9px;
+                      text-align:right;
+                      font-weight:750;
+                    ">
+                      ${item.net > 0 ? "+" : ""}
+                      ${item.net.toLocaleString("en-BD")}
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     const next = $("stockMovementNext");
 
     if (next) {
-
       next.disabled =
         stockMovementMode === "monthly"
           ? stockMovementYear >= new Date().getFullYear()
           : stockMovementOffset >= 0;
 
-      next.style.opacity =
-        next.disabled ? "0.35" : "1";
-
+      next.style.opacity = next.disabled ? "0.35" : "1";
     }
-
   }
 
   function setStockMovementMode(mode) {
-
     stockMovementMode = mode;
     stockMovementOffset = 0;
 
     ["daily", "weekly", "monthly"].forEach(name => {
-
       const button = $("stockMovement" +
         name.charAt(0).toUpperCase() + name.slice(1) +
         "Tab");
@@ -4678,7 +4663,6 @@ setupSaleProductPicker();
       if (button) {
         button.classList.toggle("secondary", name !== mode);
       }
-
     });
 
     renderStockMovementAnalysis();
@@ -4697,45 +4681,32 @@ setupSaleProductPicker();
   );
 
   $("stockMovementPrev")?.addEventListener("click", () => {
-
     if (stockMovementMode === "monthly") {
-
       stockMovementYear--;
       $("stockMovementYear").value = stockMovementYear;
-
     } else {
-
       stockMovementOffset--;
-
     }
 
     renderStockMovementAnalysis();
-
   });
 
   $("stockMovementNext")?.addEventListener("click", () => {
-
     if (stockMovementMode === "monthly") {
-
       if (stockMovementYear < new Date().getFullYear()) {
         stockMovementYear++;
         $("stockMovementYear").value = stockMovementYear;
       }
-
     } else if (stockMovementOffset < 0) {
-
       stockMovementOffset++;
-
     }
 
     renderStockMovementAnalysis();
-
   });
 
   const yearSelect = $("stockMovementYear");
 
   if (yearSelect) {
-
     const currentYear = new Date().getFullYear();
 
     for (
@@ -4743,24 +4714,18 @@ setupSaleProductPicker();
       year >= currentYear - 10;
       year--
     ) {
-
       const option = document.createElement("option");
       option.value = year;
       option.textContent = year;
-
       yearSelect.appendChild(option);
-
     }
 
     yearSelect.value = stockMovementYear;
 
     yearSelect.addEventListener("change", () => {
-
       stockMovementYear = Number(yearSelect.value);
       renderStockMovementAnalysis();
-
     });
-
   }
 
   $("openAnalysisFromHome")?.addEventListener(
@@ -4769,7 +4734,7 @@ setupSaleProductPicker();
   );
 
 })();
-      
+             
 
 
 // ==========================================
