@@ -1697,6 +1697,65 @@ label{font-size:13px;color:var(--muted)}
   </div>
 
 </div>
+
+  
+<!-- STOCK TURNOVER ANALYSIS -->
+<div id="stockTurnoverSection" style="margin-top:30px;">
+  <div style="margin-bottom:15px;">
+    <span class="muted">INVENTORY EFFICIENCY</span>
+    <h3 style="margin:4px 0 0;">Stock Turnover Analysis</h3>
+  </div>
+
+  <!-- TIME FILTER -->
+  <div class="tabs" style="margin-top:15px;">
+    <button type="button" id="stockTurnoverDailyTab">Daily</button>
+    <button type="button" class="secondary" id="stockTurnoverWeeklyTab">Weekly</button>
+    <button type="button" class="secondary" id="stockTurnoverMonthlyTab">Monthly</button>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;">
+    <button type="button" class="secondary" id="stockTurnoverPrev" style="width:42px;min-width:42px;margin:0;">‹</button>
+    <div id="stockTurnoverPeriodLabel" style="text-align:center;font-weight:700;flex:1;">Current Week</div>
+    <button type="button" class="secondary" id="stockTurnoverNext" style="width:42px;min-width:42px;margin:0;">›</button>
+  </div>
+
+  <div id="stockTurnoverYearWrap" class="hidden" style="margin-top:10px;">
+    <label for="stockTurnoverYear">Select Year</label>
+    <select id="stockTurnoverYear"></select>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div style="margin-top:20px;">
+    <h3>Turnover Overview</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+      <div class="item" style="margin:0;">
+        <div class="muted">UNITS SOLD</div>
+        <b id="stockTurnoverMetricSold">0</b>
+      </div>
+      <div class="item" style="margin:0;">
+        <div class="muted">AVERAGE INVENTORY</div>
+        <b id="stockTurnoverMetricAverage">0</b>
+      </div>
+      <div class="item" style="margin:0;">
+        <div class="muted">INVENTORY TURNOVER</div>
+        <b id="stockTurnoverMetricRate">0×</b>
+      </div>
+      <div class="item" style="margin:0;">
+        <div class="muted">DAYS OF INVENTORY</div>
+        <b id="stockTurnoverMetricDays">—</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT-WISE TURNOVER -->
+  <div style="margin-top:22px;">
+    <h3>Product-wise Turnover</h3>
+    <div id="stockTurnoverProductList">
+      <p class="muted">Loading product turnover...</p>
+    </div>
+  </div>
+</div>
+  
   
 
 </section>
