@@ -1616,6 +1616,88 @@ label{font-size:13px;color:var(--muted)}
 </div>
   
   
+<!-- STOCK MOVEMENT ANALYSIS -->
+
+<div id="stockMovementSection" style="margin-top:30px;">
+
+  <div style="margin-bottom:15px;">
+    <span class="muted">INVENTORY PERFORMANCE</span>
+    <h3 style="margin:4px 0 0;">Stock Movement Analysis</h3>
+  </div>
+
+  <!-- TIME FILTER -->
+
+  <div class="tabs" style="margin-top:15px;">
+    <button type="button" id="stockMovementDailyTab">Daily</button>
+    <button type="button" class="secondary" id="stockMovementWeeklyTab">Weekly</button>
+    <button type="button" class="secondary" id="stockMovementMonthlyTab">Monthly</button>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;">
+
+    <button type="button" class="secondary"
+      id="stockMovementPrev"
+      style="width:42px;min-width:42px;margin:0;">‹</button>
+
+    <div id="stockMovementPeriodLabel"
+      style="text-align:center;font-weight:700;flex:1;">
+      Current Week
+    </div>
+
+    <button type="button" class="secondary"
+      id="stockMovementNext"
+      style="width:42px;min-width:42px;margin:0;">›</button>
+
+  </div>
+
+  <div id="stockMovementYearWrap" class="hidden" style="margin-top:10px;">
+    <label for="stockMovementYear">Select Year</label>
+    <select id="stockMovementYear"></select>
+  </div>
+
+  <!-- OVERVIEW -->
+
+  <div style="margin-top:20px;">
+
+    <h3>Stock Movement Overview</h3>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+
+      <div class="item" style="margin:0;">
+        <div class="muted">TOTAL STOCK IN</div>
+        <b id="stockMovementMetricIn">0</b>
+      </div>
+
+      <div class="item" style="margin:0;">
+        <div class="muted">TOTAL STOCK OUT</div>
+        <b id="stockMovementMetricOut">0</b>
+      </div>
+
+      <div class="item" style="margin:0;grid-column:1 / -1;">
+        <div class="muted">NET STOCK MOVEMENT</div>
+        <b id="stockMovementMetricNet">0</b>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- PRODUCT-WISE MOVEMENT -->
+
+  <div style="margin-top:22px;">
+
+    <h3>Product-wise Movement</h3>
+
+    <div id="stockMovementProductList">
+
+      <p class="muted">Loading product movement...</p>
+
+    </div>
+
+  </div>
+
+</div>
+  
 
 </section>
 
