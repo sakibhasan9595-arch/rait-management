@@ -32,6 +32,39 @@ service cloud.firestore {
       allow update: if hasPermission("salesEdit") || isOwner();
       allow delete: if hasPermission("salesDelete") || isOwner();
     }
+
+    // ACTIVITY LOG
+    match /activities/{activityId} {
+      allow read: if request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
+        && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "owner"
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.permissions.viewAllActivities == true
+          || resource.data.actorUid == request.auth.uid
+        );
+
+      allow create: if request.auth != null
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          "actorUid",
+          "actorName",
+          "actorUsername",
+          "actorPhoto",
+          "actorRole",
+          "action",
+          "module",
+          "description",
+          "entityId",
+          "metadata",
+          "createdAt"
+        ]);
+
+      allow update, delete: if false;
+    }
+
+
+
     match /products/{documentId} {
       allow read: if hasPermission("stockRead") || isOwner();
       allow create: if hasPermission("stockCreate") || isOwner();
