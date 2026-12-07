@@ -150,6 +150,40 @@ let members = [];
 
 let saleDraftItems = [];
 
+
+// ==========================================
+// ACTIVITY LOG — RECORDING FUNCTION
+// ==========================================
+
+async function logActivity({
+  action,
+  module,
+  description,
+  entityId = "",
+  metadata = {}
+}) {
+  if (!currentUser || !profile) return;
+
+  try {
+    await addDoc(collection(db, "activities"), {
+      actorUid: currentUser.uid,
+      actorName: profile.name || "",
+      actorUsername: profile.username || "",
+      actorPhoto: profile.photoURL || "",
+      actorRole: profile.role || "staff",
+      action,
+      module,
+      description,
+      entityId,
+      metadata,
+      createdAt: serverTimestamp()
+    });
+  } catch (error) {
+    console.error("Activity recording failed:", error);
+  }
+}
+
+
 const perms = p =>
   profile?.role === "owner" ||
   profile?.permissions?.[p] === true;
@@ -643,7 +677,8 @@ $("profilePhotoInput").addEventListener("change", async () => {
   "usersPanel",
   "productsGalleryPanel",
   "barcodeScannerPanel",
-  "productDetailsPanel"
+  "productDetailsPanel",
+  "activitiesPanel"
 ].forEach(hide);
 
 
