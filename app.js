@@ -1609,8 +1609,15 @@ async function readCol(name) {
 
 async function refreshAll() {
 
-  // Load members first for creator information
+// Load member information according to role
+if (profile?.role === "owner") {
   await renderMembers();
+} else {
+  members = [{
+    id: currentUser.uid,
+    ...profile
+  }];
+}
 
   if (perms("salesRead")) {
     sales = await readCol("sales");
