@@ -1141,6 +1141,11 @@ label{font-size:13px;color:var(--muted)}
       <span>Members</span>
     </button>
 
+    <button type="button" class="more-menu-item" data-tab="activitiesPanel">
+  <span>◷</span>
+  <span>Activity Log</span>
+    </button>
+
     <button type="button" class="more-menu-item hidden" data-tab="usersPanel" id="usersTab">
       <span>✓</span>
       <span>User Approval</span>
@@ -2422,6 +2427,95 @@ label{font-size:13px;color:var(--muted)}
 
     <div id="membersList"></div>
   </section>
+
+
+  
+<!-- ACTIVITY LOG -->
+<section id="activitiesPanel" class="card hidden">
+
+  <div class="page-heading">
+    <div class="page-heading-icon">
+      <svg viewBox="0 0 24 24"
+           width="23" height="23"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7v5l3 2"/>
+      </svg>
+    </div>
+    <div class="page-heading-text">
+      <span class="page-heading-kicker">SYSTEM MONITORING</span>
+      <h2 class="page-heading-title">Activity Log</h2>
+    </div>
+  </div>
+
+  <div class="page-heading-accent"></div>
+
+  <input
+    id="activitySearch"
+    type="search"
+    placeholder="Search by Name, Username or Activity..."
+  >
+
+  <div class="row">
+    <div>
+      <label for="activityModuleFilter">Module</label>
+      <select id="activityModuleFilter">
+        <option value="all">All Activities</option>
+        <option value="sales">Sales</option>
+        <option value="stock">Stock</option>
+        <option value="products">Products</option>
+        <option value="members">Members</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="activityActionFilter">Action</label>
+      <select id="activityActionFilter">
+        <option value="all">All Actions</option>
+        <option value="created">Created / Added</option>
+        <option value="edited">Edited / Updated</option>
+        <option value="deleted">Deleted</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div>
+      <label for="activityDateFrom">From Date</label>
+      <input type="date" id="activityDateFrom">
+    </div>
+    <div>
+      <label for="activityDateTo">To Date</label>
+      <input type="date" id="activityDateTo">
+    </div>
+  </div>
+
+  <button type="button" id="activityResetFilters" class="secondary">
+    Reset Filters
+  </button>
+
+  <div id="activityCount" class="muted" style="margin:14px 0;">
+    Loading activities...
+  </div>
+
+  <div id="activityList">
+    <p class="muted">Activity Log loading...</p>
+  </div>
+
+  <button
+    type="button"
+    id="activityLoadMore"
+    class="secondary hidden"
+  >
+    Load More
+  </button>
+
+</section>
+  
   
   <!-- USER APPROVAL -->
 
