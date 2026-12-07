@@ -35,14 +35,7 @@ service cloud.firestore {
 
     // ACTIVITY LOG
     match /activities/{activityId} {
-      allow read: if request.auth != null
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
-        && (
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "owner"
-          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.permissions.viewAllActivities == true
-          || resource.data.actorUid == request.auth.uid
-        );
+      allow read: if activeUser();
 
       allow create: if request.auth != null
         && request.resource.data.actorUid == request.auth.uid
