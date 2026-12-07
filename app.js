@@ -517,7 +517,7 @@ $("registerBtn")?.addEventListener("click", async () => {
 
   if (!/^[a-z0-9_]{3,30}$/.test(username)) {
     return notice(
-      "Username ৩-৩০ অক্ষরের হতে হবে। শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা ও underscore (_) ব্যবহার করো।",
+      "Username ৩-৩০ অক্ষরের হতে হবে। শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা এবং underscore (_) ব্যবহার করো।",
       "bad"
     );
   }
