@@ -218,6 +218,78 @@ function activityDate(timestamp) {
   });
 }
 
+function renderActivityData(title, data) {
+  if (!data || typeof data !== "object") return "";
+
+  const labels = {
+    name: "Name",
+    variant: "Variant",
+    opening: "Opening Stock",
+    minimum: "Minimum Stock",
+    barcode: "Barcode",
+    productName: "Product",
+    quantity: "Quantity",
+    date: "Date",
+    amount: "Amount",
+    cash: "Cash",
+    credit: "Credit",
+    delivery: "Delivery",
+    shopCount: "Shop Count"
+  };
+
+  const rows = Object.entries(data)
+    .filter(([key]) => key !== "productId")
+    .map(([key, value]) => {
+      const label = labels[key] ||
+        key.replace(/([A-Z])/g, " $1")
+           .replace(/^./, c => c.toUpperCase());
+
+      const displayValue =
+        value === null || value === undefined
+          ? "—"
+          : typeof value === "object"
+            ? JSON.stringify(value)
+            : String(value);
+
+      return `
+        <div style="
+          display:grid;
+          grid-template-columns:minmax(90px, 38%) minmax(0, 1fr);
+          gap:8px;
+          padding:7px 0;
+          border-bottom:1px solid #e5e5e5;
+          font-size:13px;
+        ">
+          <b style="color:#555;">${esc(label)}</b>
+          <span style="
+            min-width:0;
+            overflow-wrap:anywhere;
+            word-break:break-word;
+            color:#222;
+          ">${esc(displayValue)}</span>
+        </div>
+      `;
+    }).join("");
+
+  if (!rows) return "";
+
+  return `
+    <div style="
+      margin-top:10px;
+      padding:10px;
+      border:1px solid #e5e5e5;
+      border-radius:10px;
+      background:#fafafa;
+      min-width:0;
+    ">
+      <div style="font-weight:700;margin-bottom:5px;">
+        ${esc(title)}
+      </div>
+      ${rows}
+    </div>
+  `;
+}
+
 function renderActivityList() {
   const list = $("activityList");
   const count = $("activityCount");
@@ -301,18 +373,17 @@ function renderActivityList() {
 
       const metadata = item.metadata || {};
 
-      const details = metadata.previousData || metadata.newData
-        ? `
-          ${metadata.previousData ? `
-            <div class="muted" style="margin-top:8px;">
-              Previous: ${esc(JSON.stringify(metadata.previousData))}
-            </div>` : ""}
-          ${metadata.newData ? `
-            <div class="muted" style="margin-top:5px;">
-              New: ${esc(JSON.stringify(metadata.newData))}
-            </div>` : ""}
-        `
-        : "";
+const details = `
+  ${renderActivityData(
+    "Previous Data",
+    metadata.previousData
+  )}
+
+  ${renderActivityData(
+    "New Data",
+    metadata.newData
+  )}
+`;
 
       return `
         <div class="item" style="padding:13px;">
