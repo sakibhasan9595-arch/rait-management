@@ -4440,6 +4440,7 @@ setupSaleProductPicker();
   let stockMovementMode = "daily";
   let stockMovementOffset = 0;
   let stockMovementYear = new Date().getFullYear();
+  let stockMovementMonth = new Date().getMonth();
 
   function smDateKey(date) {
     return [
@@ -4497,56 +4498,64 @@ setupSaleProductPicker();
     };
   }
 
-  function renderStockMovementAnalysis() {
-    const list = $("stockMovementProductList");
-    if (!list) return;
-
+  function smGetPeriod() {
     const todayDate = smParseDate(today());
-    let start, end;
 
     if (stockMovementMode === "daily") {
-      start = smShiftDate(
-        todayDate,
-        -((todayDate.getDay() + 1) % 7) +
-        stockMovementOffset * 7
-      );
-
-      end = smShiftDate(start, 6);
-
-      $("stockMovementPeriodLabel").textContent =
-        `${smDateKey(start)} – ${smDateKey(end)}`;
-
-      $("stockMovementYearWrap").classList.add("hidden");
-    }
-
-    if (stockMovementMode === "weekly") {
-      const currentStart = smShiftDate(
+      const currentSaturday = smShiftDate(
         todayDate,
         -((todayDate.getDay() + 1) % 7)
       );
 
-      const lastStart = smShiftDate(
-        currentStart,
-        stockMovementOffset * 56
+      const start = smShiftDate(
+        currentSaturday,
+        stockMovementOffset * 7
       );
 
-      start = smShiftDate(lastStart, -49);
-      end = smShiftDate(lastStart, 6);
-
-      $("stockMovementPeriodLabel").textContent =
-        `${smDateKey(start)} – ${smDateKey(end)}`;
-
-      $("stockMovementYearWrap").classList.add("hidden");
+      return {
+        start,
+        end: smShiftDate(start, 6)
+      };
     }
 
-    if (stockMovementMode === "monthly") {
-      start = new Date(stockMovementYear, 0, 1);
-      end = new Date(stockMovementYear, 11, 31);
+    if (stockMovementMode === "weekly") {
+      const start = new Date(
+        stockMovementYear,
+        stockMovementMonth,
+        1
+      );
 
-      $("stockMovementYearWrap").classList.remove("hidden");
-      $("stockMovementPeriodLabel").textContent =
-        String(stockMovementYear);
+      return {
+        start,
+        end: new Date(
+          stockMovementYear,
+          stockMovementMonth + 1,
+          0
+        )
+      };
     }
+
+    return {
+      start: new Date(stockMovementYear, 0, 1),
+      end: new Date(stockMovementYear, 11, 31)
+    };
+  }
+
+  function renderStockMovementAnalysis() {
+    const list = $("stockMovementProductList");
+    if (!list) return;
+
+    const { start, end } = smGetPeriod();
+
+    $("stockMovementPeriodLabel").textContent =
+      stockMovementMode === "daily"
+        ? `${smDateKey(start)} – ${smDateKey(end)}`
+        : stockMovementMode === "weekly"
+          ? start.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric"
+            })
+          : String(stockMovementYear);
 
     const movements = products.map(product => ({
       product,
@@ -4571,8 +4580,6 @@ setupSaleProductPicker();
 
     $("stockMovementMetricNet").textContent =
       `${net > 0 ? "+" : ""}${net.toLocaleString("en-BD")} Units`;
-
-    // PRODUCT-WISE TABLE
 
     if (!movements.length) {
       list.innerHTML =
@@ -4639,32 +4646,63 @@ setupSaleProductPicker();
       `;
     }
 
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
     const next = $("stockMovementNext");
 
     if (next) {
       next.disabled =
         stockMovementMode === "monthly"
-          ? stockMovementYear >= new Date().getFullYear()
-          : stockMovementOffset >= 0;
+          ? stockMovementYear >= currentYear
+          : stockMovementMode === "weekly"
+            ? (
+                stockMovementYear > currentYear ||
+                (stockMovementYear === currentYear &&
+                 stockMovementMonth >= currentMonth)
+              )
+            : stockMovementOffset >= 0;
 
       next.style.opacity = next.disabled ? "0.35" : "1";
     }
+
+    const prev = $("stockMovementPrev");
+    if (prev) {
+      prev.disabled = false;
+      prev.style.opacity = "1";
+    }
+  }
+
+  function smUpdateSelectors() {
+    $("stockMovementMonthWrap").classList.toggle(
+      "hidden",
+      stockMovementMode !== "weekly"
+    );
+
+    $("stockMovementYearWrap").classList.toggle(
+      "hidden",
+      stockMovementMode === "daily"
+    );
+
+    $("stockMovementMonth").value = stockMovementMonth;
+    $("stockMovementYear").value = stockMovementYear;
   }
 
   function setStockMovementMode(mode) {
     stockMovementMode = mode;
     stockMovementOffset = 0;
 
-    ["daily", "weekly", "monthly"].forEach(name => {
-      const button = $("stockMovement" +
-        name.charAt(0).toUpperCase() + name.slice(1) +
-        "Tab");
+    const modes = {
+      daily: "stockMovementDailyTab",
+      weekly: "stockMovementWeeklyTab",
+      monthly: "stockMovementMonthlyTab"
+    };
 
-      if (button) {
-        button.classList.toggle("secondary", name !== mode);
-      }
+    Object.entries(modes).forEach(([key, id]) => {
+      $(id)?.classList.toggle("secondary", key !== mode);
     });
 
+    smUpdateSelectors();
     renderStockMovementAnalysis();
   }
 
@@ -4683,42 +4721,86 @@ setupSaleProductPicker();
   $("stockMovementPrev")?.addEventListener("click", () => {
     if (stockMovementMode === "monthly") {
       stockMovementYear--;
-      $("stockMovementYear").value = stockMovementYear;
+    } else if (stockMovementMode === "weekly") {
+      const date = new Date(
+        stockMovementYear,
+        stockMovementMonth - 1,
+        1
+      );
+
+      stockMovementYear = date.getFullYear();
+      stockMovementMonth = date.getMonth();
     } else {
       stockMovementOffset--;
     }
 
+    smUpdateSelectors();
     renderStockMovementAnalysis();
   });
 
   $("stockMovementNext")?.addEventListener("click", () => {
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
     if (stockMovementMode === "monthly") {
-      if (stockMovementYear < new Date().getFullYear()) {
+      if (stockMovementYear < currentYear) {
         stockMovementYear++;
-        $("stockMovementYear").value = stockMovementYear;
+      }
+    } else if (stockMovementMode === "weekly") {
+      if (
+        stockMovementYear < currentYear ||
+        (stockMovementYear === currentYear &&
+         stockMovementMonth < currentMonth)
+      ) {
+        const date = new Date(
+          stockMovementYear,
+          stockMovementMonth + 1,
+          1
+        );
+
+        stockMovementYear = date.getFullYear();
+        stockMovementMonth = date.getMonth();
       }
     } else if (stockMovementOffset < 0) {
       stockMovementOffset++;
     }
 
+    smUpdateSelectors();
     renderStockMovementAnalysis();
   });
+
+  const monthSelect = $("stockMovementMonth");
+
+  if (monthSelect) {
+    monthSelect.innerHTML = Array.from(
+      { length: 12 },
+      (_, i) => {
+        const date = new Date(2020, i, 1);
+        return `<option value="${i}">${date.toLocaleDateString(
+          "en-US", { month: "long" }
+        )}</option>`;
+      }
+    ).join("");
+
+    monthSelect.value = stockMovementMonth;
+
+    monthSelect.addEventListener("change", () => {
+      stockMovementMonth = Number(monthSelect.value);
+      renderStockMovementAnalysis();
+    });
+  }
 
   const yearSelect = $("stockMovementYear");
 
   if (yearSelect) {
     const currentYear = new Date().getFullYear();
 
-    for (
-      let year = currentYear;
-      year >= currentYear - 10;
-      year--
-    ) {
-      const option = document.createElement("option");
-      option.value = year;
-      option.textContent = year;
-      yearSelect.appendChild(option);
-    }
+    yearSelect.innerHTML = Array.from(
+      { length: 11 },
+      (_, i) => currentYear - i
+    ).map(year =>
+      `<option value="${year}">${year}</option>`
+    ).join("");
 
     yearSelect.value = stockMovementYear;
 
@@ -4733,29 +4815,24 @@ setupSaleProductPicker();
     renderStockMovementAnalysis
   );
 
+  smUpdateSelectors();
+  renderStockMovementAnalysis();
 })();
-             
-// STOCK TURNOVER ANALYSIS
+
+
+                                            
+
+ // ==========================================
+ // BUSINESS ANALYSIS: STOCK TURNOVER ANALYSIS
+ // ==========================================
+
 (() => {
-  const $ = id => document.getElementById(id);
-  const DAY = 86400000;
+  let stockTurnoverMode = "daily";
+  let stockTurnoverOffset = 0;
+  let stockTurnoverYear = new Date().getFullYear();
+  let stockTurnoverMonth = new Date().getMonth();
 
-  let mode = "daily";
-  let offset = 0;
-  let selectedYear = new Date().getFullYear();
-
-  const ids = {
-    daily: "stockTurnoverDailyTab",
-    weekly: "stockTurnoverWeeklyTab",
-    monthly: "stockTurnoverMonthlyTab"
-  };
-
-  function dateObj(value) {
-    const [y, m, d] = value.split("-").map(Number);
-    return new Date(y, m - 1, d);
-  }
-
-  function dateStr(date) {
+  function stDateKey(date) {
     return [
       date.getFullYear(),
       String(date.getMonth() + 1).padStart(2, "0"),
@@ -4763,113 +4840,138 @@ setupSaleProductPicker();
     ].join("-");
   }
 
-  function addDays(date, days) {
+  function stParseDate(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function stShiftDate(date, days) {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
     return result;
   }
 
-  function getPeriod() {
-    const now = dateObj(today());
+  function stGetPeriod() {
+    const now = stParseDate(today());
 
-    if (mode === "monthly") {
+    if (stockTurnoverMode === "daily") {
+      const currentSaturday = stShiftDate(
+        now,
+        -((now.getDay() + 1) % 7)
+      );
+
+      const start = stShiftDate(
+        currentSaturday,
+        stockTurnoverOffset * 7
+      );
+
       return {
-        start: new Date(selectedYear, 0, 1),
-        end: new Date(selectedYear, 11, 31),
-        days: (new Date(selectedYear + 1, 0, 1) - new Date(selectedYear, 0, 1)) / DAY
+        start,
+        end: stShiftDate(start, 6)
       };
     }
 
-    const currentSaturday = addDays(
-      now,
-      -((now.getDay() + 1) % 7)
-    );
-
-    const weeks = mode === "daily" ? 1 : 8;
-    const start = addDays(currentSaturday, offset * weeks * 7);
-    const end = addDays(start, weeks * 7 - 1);
+    if (stockTurnoverMode === "weekly") {
+      return {
+        start: new Date(
+          stockTurnoverYear,
+          stockTurnoverMonth,
+          1
+        ),
+        end: new Date(
+          stockTurnoverYear,
+          stockTurnoverMonth + 1,
+          0
+        )
+      };
+    }
 
     return {
-      start,
-      end,
-      days: weeks * 7
+      start: new Date(stockTurnoverYear, 0, 1),
+      end: new Date(stockTurnoverYear, 11, 31)
     };
   }
 
-  function getProductId(item) {
-    return item.productId || item.product || item.id || "";
+  function stGetProductId(item) {
+    return String(item.productId || item.product || item.id || "");
   }
 
-  function getQuantity(item) {
+  function stGetQuantity(item) {
     return Number(item.quantity || item.qty || 0);
   }
 
-  function getPeriodData(start, end) {
-    const startStr = dateStr(start);
-    const endStr = dateStr(end);
-    const dayCount = (dateObj(endStr) - dateObj(startStr)) / DAY + 1;
+  function stCalculate(start, end) {
+    const startKey = stDateKey(start);
+    const endKey = stDateKey(end);
+    const totalDays = Math.round(
+      (end - start) / 86400000
+    ) + 1;
 
     let totalSold = 0;
     let totalAverage = 0;
     const rows = [];
 
-    (products || []).forEach(product => {
+    products.forEach(product => {
       const pid = String(product.id);
       const opening = Number(product.opening || 0);
 
-      const productRestocks = (restocks || []).filter(r =>
+      const productRestocks = restocks.filter(r =>
         String(r.productId || r.product) === pid &&
-        r.date <= endStr
+        r.date <= endKey
       );
 
-      const productSales = (sales || []).filter(s =>
-        s.date <= endStr
+      const productSales = sales.filter(s =>
+        s.date && s.date <= endKey
       );
-
-      const soldByDate = {};
-      productSales.forEach(sale => {
-        getSaleItems(sale).forEach(item => {
-          if (String(getProductId(item)) === pid && sale.date >= startStr) {
-            soldByDate[sale.date] =
-              (soldByDate[sale.date] || 0) + getQuantity(item);
-          }
-        });
-      });
 
       const restockByDate = {};
       productRestocks.forEach(r => {
         if (r.date) {
           restockByDate[r.date] =
-            (restockByDate[r.date] || 0) + Number(r.quantity || r.qty || 0);
+            (restockByDate[r.date] || 0) +
+            Number(r.quantity || r.qty || 0);
         }
       });
 
-      let stock = opening;
+      const soldByDate = {};
 
-      const allDates = [
-        ...Object.keys(restockByDate),
-        ...productSales.filter(s => s.date < startStr).map(s => s.date)
-      ];
+      productSales.forEach(sale => {
+        if (sale.date < startKey) return;
+
+        getSaleItems(sale).forEach(item => {
+          if (stGetProductId(item) === pid) {
+            soldByDate[sale.date] =
+              (soldByDate[sale.date] || 0) +
+              stGetQuantity(item);
+          }
+        });
+      });
 
       const earlierRestocks = productRestocks
-        .filter(r => r.date < startStr)
-        .reduce((sum, r) => sum + Number(r.quantity || r.qty || 0), 0);
+        .filter(r => r.date < startKey)
+        .reduce((sum, r) =>
+          sum + Number(r.quantity || r.qty || 0), 0
+        );
 
       const earlierSales = productSales
-        .filter(s => s.date < startStr)
+        .filter(s => s.date < startKey)
         .reduce((sum, sale) => {
-          return sum + getSaleItems(sale).reduce((itemSum, item) =>
-            itemSum +
-            (String(getProductId(item)) === pid ? getQuantity(item) : 0), 0);
+          return sum + getSaleItems(sale).reduce(
+            (itemSum, item) =>
+              itemSum +
+              (stGetProductId(item) === pid
+                ? stGetQuantity(item)
+                : 0),
+            0
+          );
         }, 0);
 
-      stock += earlierRestocks - earlierSales;
-
+      let stock = opening + earlierRestocks - earlierSales;
       let stockTotal = 0;
       let unitsSold = 0;
 
-      for (let i = 0; i < dayCount; i++) {
-        const day = dateStr(addDays(start, i));
+      for (let i = 0; i < totalDays; i++) {
+        const day = stDateKey(stShiftDate(start, i));
 
         stock += Number(restockByDate[day] || 0);
         stock -= Number(soldByDate[day] || 0);
@@ -4878,9 +4980,14 @@ setupSaleProductPicker();
         unitsSold += Number(soldByDate[day] || 0);
       }
 
-      const average = stockTotal / dayCount;
-      const turnover = average > 0 ? unitsSold / average : 0;
-      const inventoryDays = turnover > 0 ? dayCount / turnover : 0;
+      const average = stockTotal / totalDays;
+      const turnover = average > 0
+        ? unitsSold / average
+        : 0;
+
+      const inventoryDays = turnover > 0
+        ? totalDays / turnover
+        : 0;
 
       totalSold += unitsSold;
       totalAverage += average;
@@ -4895,30 +5002,40 @@ setupSaleProductPicker();
       });
     });
 
-    const turnover = totalAverage > 0 ? totalSold / totalAverage : 0;
+    const overallTurnover = totalAverage > 0
+      ? totalSold / totalAverage
+      : 0;
 
     return {
       totalSold,
       average: totalAverage,
-      turnover,
-      days: turnover > 0 ? dayCount / turnover : 0,
+      turnover: overallTurnover,
+      days: overallTurnover > 0
+        ? totalDays / overallTurnover
+        : 0,
       rows: rows.sort((a, b) => b.turnover - a.turnover)
     };
   }
 
-  function render() {
-    const period = getPeriod();
-    const data = getPeriodData(period.start, period.end);
+  function renderStockTurnoverAnalysis() {
+    const list = $("stockTurnoverProductList");
+    if (!list) return;
 
-    const label = $("stockTurnoverPeriodLabel");
-    if (label) {
-      label.textContent = mode === "monthly"
-        ? String(selectedYear)
-        : `${dateStr(period.start)} – ${dateStr(period.end)}`;
-    }
+    const { start, end } = stGetPeriod();
+    const data = stCalculate(start, end);
+
+    $("stockTurnoverPeriodLabel").textContent =
+      stockTurnoverMode === "daily"
+        ? `${stDateKey(start)} – ${stDateKey(end)}`
+        : stockTurnoverMode === "weekly"
+          ? start.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric"
+            })
+          : String(stockTurnoverYear);
 
     $("stockTurnoverMetricSold").textContent =
-      data.totalSold.toLocaleString();
+      data.totalSold.toLocaleString("en-BD");
 
     $("stockTurnoverMetricAverage").textContent =
       data.average.toFixed(2);
@@ -4927,96 +5044,228 @@ setupSaleProductPicker();
       data.turnover.toFixed(2) + "×";
 
     $("stockTurnoverMetricDays").textContent =
-      data.days > 0 ? data.days.toFixed(1) + " days" : "—";
+      data.days > 0
+        ? data.days.toFixed(1) + " days"
+        : "—";
 
-    $("stockTurnoverProductList").innerHTML = `
-      <div style="overflow-x:auto;">
-        <table style="width:100%;min-width:520px;border-collapse:collapse;">
-          <thead>
-            <tr>
-              <th style="text-align:left;padding:10px;">Product</th>
-              <th style="text-align:right;padding:10px;">Units Sold</th>
-              <th style="text-align:right;padding:10px;">Avg. Stock</th>
-              <th style="text-align:right;padding:10px;">Turnover</th>
-              <th style="text-align:right;padding:10px;">Days</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${data.rows.map(p => `
-              <tr>
-                <td style="padding:10px;">
-                  ${esc(p.name)}${p.variant ? " — " + esc(p.variant) : ""}
-                </td>
-                <td style="text-align:right;padding:10px;">${p.sold.toLocaleString()}</td>
-                <td style="text-align:right;padding:10px;">${p.average.toFixed(2)}</td>
-                <td style="text-align:right;padding:10px;">${p.turnover.toFixed(2)}×</td>
-                <td style="text-align:right;padding:10px;">${p.days > 0 ? p.days.toFixed(1) : "—"}</td>
+    if (!data.rows.length) {
+      list.innerHTML =
+        `<p class="muted">No products available.</p>`;
+    } else {
+      list.innerHTML = `
+        <div style="width:100%;overflow-x:auto;border:1px solid #e5e5e5;border-radius:10px;background:#fff;">
+          <table style="width:100%;min-width:520px;border-collapse:collapse;font-size:12px;">
+            <thead>
+              <tr style="background:#f3f3f3;">
+                <th style="padding:12px 9px;text-align:left;">PRODUCT</th>
+                <th style="padding:12px 9px;text-align:right;">UNITS SOLD</th>
+                <th style="padding:12px 9px;text-align:right;">AVG. STOCK</th>
+                <th style="padding:12px 9px;text-align:right;">TURNOVER</th>
+                <th style="padding:12px 9px;text-align:right;">DAYS</th>
               </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
+            </thead>
+            <tbody>
+              ${data.rows.map(p => `
+                <tr style="border-top:1px solid #eee;">
+                  <td style="padding:11px 9px;font-weight:650;">
+                    ${esc(p.name)}${p.variant ? " — " + esc(p.variant) : ""}
+                  </td>
+                  <td style="padding:11px 9px;text-align:right;">
+                    ${p.sold.toLocaleString("en-BD")}
+                  </td>
+                  <td style="padding:11px 9px;text-align:right;">
+                    ${p.average.toFixed(2)}
+                  </td>
+                  <td style="padding:11px 9px;text-align:right;">
+                    ${p.turnover.toFixed(2)}×
+                  </td>
+                  <td style="padding:11px 9px;text-align:right;">
+                    ${p.days > 0 ? p.days.toFixed(1) : "—"}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
+    const next = $("stockTurnoverNext");
+
+    if (next) {
+      next.disabled =
+        stockTurnoverMode === "monthly"
+          ? stockTurnoverYear >= currentYear
+          : stockTurnoverMode === "weekly"
+            ? (
+                stockTurnoverYear > currentYear ||
+                (stockTurnoverYear === currentYear &&
+                 stockTurnoverMonth >= currentMonth)
+              )
+            : stockTurnoverOffset >= 0;
+
+      next.style.opacity = next.disabled ? "0.35" : "1";
+    }
+
+    const prev = $("stockTurnoverPrev");
+    if (prev) {
+      prev.disabled = false;
+      prev.style.opacity = "1";
+    }
   }
 
-  function setMode(nextMode) {
-    mode = nextMode;
-    offset = 0;
+  function stUpdateSelectors() {
+    $("stockTurnoverMonthWrap").classList.toggle(
+      "hidden",
+      stockTurnoverMode !== "weekly"
+    );
 
-    Object.entries(ids).forEach(([key, id]) => {
+    $("stockTurnoverYearWrap").classList.toggle(
+      "hidden",
+      stockTurnoverMode === "daily"
+    );
+
+    $("stockTurnoverMonth").value = stockTurnoverMonth;
+    $("stockTurnoverYear").value = stockTurnoverYear;
+  }
+
+  function setStockTurnoverMode(mode) {
+    stockTurnoverMode = mode;
+    stockTurnoverOffset = 0;
+
+    const modes = {
+      daily: "stockTurnoverDailyTab",
+      weekly: "stockTurnoverWeeklyTab",
+      monthly: "stockTurnoverMonthlyTab"
+    };
+
+    Object.entries(modes).forEach(([key, id]) => {
       $(id)?.classList.toggle("secondary", key !== mode);
     });
 
-    $("stockTurnoverYearWrap").classList.toggle("hidden", mode !== "monthly");
-    render();
+    stUpdateSelectors();
+    renderStockTurnoverAnalysis();
   }
 
-  Object.entries(ids).forEach(([key, id]) => {
-    $(id)?.addEventListener("click", () => setMode(key));
-  });
+  $("stockTurnoverDailyTab")?.addEventListener("click", () =>
+    setStockTurnoverMode("daily")
+  );
+
+  $("stockTurnoverWeeklyTab")?.addEventListener("click", () =>
+    setStockTurnoverMode("weekly")
+  );
+
+  $("stockTurnoverMonthlyTab")?.addEventListener("click", () =>
+    setStockTurnoverMode("monthly")
+  );
 
   $("stockTurnoverPrev")?.addEventListener("click", () => {
-    if (mode === "monthly") {
-      selectedYear--;
-      $("stockTurnoverYear").value = selectedYear;
+    if (stockTurnoverMode === "monthly") {
+      stockTurnoverYear--;
+    } else if (stockTurnoverMode === "weekly") {
+      const date = new Date(
+        stockTurnoverYear,
+        stockTurnoverMonth - 1,
+        1
+      );
+
+      stockTurnoverYear = date.getFullYear();
+      stockTurnoverMonth = date.getMonth();
     } else {
-      offset--;
+      stockTurnoverOffset--;
     }
-    render();
+
+    stUpdateSelectors();
+    renderStockTurnoverAnalysis();
   });
 
   $("stockTurnoverNext")?.addEventListener("click", () => {
-    if (mode === "monthly") {
-      if (selectedYear >= new Date().getFullYear()) return;
-      selectedYear++;
-      $("stockTurnoverYear").value = selectedYear;
-    } else {
-      const current = getPeriod();
-      if (current.end >= dateObj(today())) return;
-      offset++;
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
+    if (stockTurnoverMode === "monthly") {
+      if (stockTurnoverYear < currentYear) {
+        stockTurnoverYear++;
+      }
+    } else if (stockTurnoverMode === "weekly") {
+      if (
+        stockTurnoverYear < currentYear ||
+        (stockTurnoverYear === currentYear &&
+         stockTurnoverMonth < currentMonth)
+      ) {
+        const date = new Date(
+          stockTurnoverYear,
+          stockTurnoverMonth + 1,
+          1
+        );
+
+        stockTurnoverYear = date.getFullYear();
+        stockTurnoverMonth = date.getMonth();
+      }
+    } else if (stockTurnoverOffset < 0) {
+      stockTurnoverOffset++;
     }
-    render();
+
+    stUpdateSelectors();
+    renderStockTurnoverAnalysis();
   });
 
-  const yearSelect = $("stockTurnoverYear");
-  if (yearSelect) {
-    const currentYear = new Date().getFullYear();
-    yearSelect.innerHTML = Array.from(
-      { length: 11 },
-      (_, i) => `<option value="${currentYear - 10 + i}">${currentYear - 10 + i}</option>`
+  const monthSelect = $("stockTurnoverMonth");
+
+  if (monthSelect) {
+    monthSelect.innerHTML = Array.from(
+      { length: 12 },
+      (_, i) => {
+        const date = new Date(2020, i, 1);
+        return `<option value="${i}">${date.toLocaleDateString(
+          "en-US", { month: "long" }
+        )}</option>`;
+      }
     ).join("");
 
-    yearSelect.value = selectedYear;
-    yearSelect.addEventListener("change", () => {
-      selectedYear = Number(yearSelect.value);
-      render();
+    monthSelect.value = stockTurnoverMonth;
+
+    monthSelect.addEventListener("change", () => {
+      stockTurnoverMonth = Number(monthSelect.value);
+      renderStockTurnoverAnalysis();
     });
   }
 
-  $("openAnalysisFromHome")?.addEventListener("click", render);
+  const yearSelect = $("stockTurnoverYear");
 
-  render();
+  if (yearSelect) {
+    const currentYear = new Date().getFullYear();
+
+    yearSelect.innerHTML = Array.from(
+      { length: 11 },
+      (_, i) => currentYear - i
+    ).map(year =>
+      `<option value="${year}">${year}</option>`
+    ).join("");
+
+    yearSelect.value = stockTurnoverYear;
+
+    yearSelect.addEventListener("change", () => {
+      stockTurnoverYear = Number(yearSelect.value);
+      renderStockTurnoverAnalysis();
+    });
+  }
+
+  $("openAnalysisFromHome")?.addEventListener(
+    "click",
+    renderStockTurnoverAnalysis
+  );
+
+  stUpdateSelectors();
+  renderStockTurnoverAnalysis();
 })();
+        
+
+
+
 
 // ==========================================
 // SERVICE WORKER
