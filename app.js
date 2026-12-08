@@ -16,11 +16,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-  startAfter,
   addDoc,
   setDoc,
   updateDoc,
@@ -155,396 +150,6 @@ let members = [];
 
 let saleDraftItems = [];
 
-
-// ==========================================
-// ACTIVITY LOG — RECORDING FUNCTION
-// ==========================================
-
-async function logActivity({
-  action,
-  module,
-  description,
-  entityId = "",
-  metadata = {}
-}) {
-  if (!currentUser || !profile) return;
-
-  try {
-    await addDoc(collection(db, "activities"), {
-      actorUid: currentUser.uid,
-      actorName: profile.name || "",
-      actorUsername: profile.username || "",
-      actorPhoto: profile.photoURL || "",
-      actorRole: profile.role || "staff",
-      action,
-      module,
-      description,
-      entityId,
-      metadata,
-      createdAt: serverTimestamp()
-    });
-  } catch (error) {
-    console.error("Activity recording failed:", error);
-  }
-}
-
-// ==========================================
-// ACTIVITY LOG — LOAD, FILTER & DISPLAY
-// ==========================================
-
-let activityItems = [];
-let activityLastDoc = null;
-let activityHasMore = true;
-let activityLoading = false;
-
-const ACTIVITY_PAGE_SIZE = 25;
-
-function activityDate(timestamp) {
-  if (!timestamp) return "Time unavailable";
-
-  const date = timestamp.toDate
-    ? timestamp.toDate()
-    : new Date(timestamp);
-
-  if (isNaN(date.getTime())) return "Time unavailable";
-
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true
-  });
-}
-
-function renderActivityData(title, data) {
-  if (!data || typeof data !== "object") return "";
-
-  const labels = {
-    name: "Name",
-    variant: "Variant",
-    opening: "Opening Stock",
-    minimum: "Minimum Stock",
-    barcode: "Barcode",
-    productName: "Product",
-    quantity: "Quantity",
-    date: "Date",
-    amount: "Amount",
-    cash: "Cash",
-    credit: "Credit",
-    delivery: "Delivery",
-    shopCount: "Shop Count"
-  };
-
-  const rows = Object.entries(data)
-    .filter(([key]) => key !== "productId")
-    .map(([key, value]) => {
-      const label = labels[key] ||
-        key.replace(/([A-Z])/g, " $1")
-           .replace(/^./, c => c.toUpperCase());
-
-      const displayValue =
-        value === null || value === undefined
-          ? "—"
-          : typeof value === "object"
-            ? JSON.stringify(value)
-            : String(value);
-
-      return `
-        <div style="
-          display:grid;
-          grid-template-columns:minmax(90px, 38%) minmax(0, 1fr);
-          gap:8px;
-          padding:7px 0;
-          border-bottom:1px solid #e5e5e5;
-          font-size:13px;
-        ">
-          <b style="color:#555;">${esc(label)}</b>
-          <span style="
-            min-width:0;
-            overflow-wrap:anywhere;
-            word-break:break-word;
-            color:#222;
-          ">${esc(displayValue)}</span>
-        </div>
-      `;
-    }).join("");
-
-  if (!rows) return "";
-
-  return `
-    <div style="
-      margin-top:10px;
-      padding:10px;
-      border:1px solid #e5e5e5;
-      border-radius:10px;
-      background:#fafafa;
-      min-width:0;
-    ">
-      <div style="font-weight:700;margin-bottom:5px;">
-        ${esc(title)}
-      </div>
-      ${rows}
-    </div>
-  `;
-}
-
-function renderActivityList() {
-  const list = $("activityList");
-  const count = $("activityCount");
-
-  if (!list) return;
-
-  const search = val("activitySearch").trim().toLowerCase();
-  const moduleFilter = val("activityModuleFilter");
-  const actionFilter = val("activityActionFilter");
-  const fromDate = val("activityDateFrom");
-  const toDate = val("activityDateTo");
-
-  const filtered = activityItems.filter(item => {
-    const matchesSearch = [
-      item.actorName,
-      item.actorUsername,
-      item.description,
-      item.module,
-      item.action
-    ].join(" ").toLowerCase().includes(search);
-
-    const matchesModule =
-      moduleFilter === "all" || item.module === moduleFilter;
-
-    const matchesAction =
-      actionFilter === "all" || item.action === actionFilter;
-
-    const date = item.createdAt?.toDate
-      ? item.createdAt.toDate()
-      : new Date(item.createdAt || 0);
-
-    const dateKey = isNaN(date.getTime())
-      ? ""
-      : [
-          date.getFullYear(),
-          String(date.getMonth() + 1).padStart(2, "0"),
-          String(date.getDate()).padStart(2, "0")
-        ].join("-");
-
-    const matchesFrom = !fromDate || dateKey >= fromDate;
-    const matchesTo = !toDate || dateKey <= toDate;
-
-    return matchesSearch &&
-      matchesModule &&
-      matchesAction &&
-      matchesFrom &&
-      matchesTo;
-  });
-
-  count.textContent =
-    `Showing ${filtered.length} of ${activityItems.length} loaded activities`;
-
-  if (!filtered.length) {
-    list.innerHTML =
-      `<div class="item muted">কোনো Activity পাওয়া যায়নি।</div>`;
-  } else {
-    list.innerHTML = filtered.map(item => {
-      const photo = /^https:\/\/.+/i.test(item.actorPhoto || "")
-        ? esc(item.actorPhoto)
-        : "";
-
-      const actionLabel = {
-        created: "Created / Added",
-        edited: "Edited / Updated",
-        deleted: "Deleted"
-      }[item.action] || item.action;
-
-      const moduleLabel = {
-        sales: "Sales",
-        stock: "Stock",
-        products: "Products",
-        members: "Members"
-      }[item.module] || item.module;
-
-      const icon = {
-        sales: "▤",
-        stock: "▣",
-        products: "▦",
-        members: "♙"
-      }[item.module] || "◷";
-
-      const metadata = item.metadata || {};
-
-const details = `
-  ${renderActivityData(
-    "Previous Data",
-    metadata.previousData
-  )}
-
-  ${renderActivityData(
-    "New Data",
-    metadata.newData
-  )}
-`;
-
-      return `
-        <div class="item" style="padding:13px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-
-            <div style="
-              width:42px;height:42px;min-width:42px;
-              border-radius:50%;overflow:hidden;
-              background:#eee;
-              display:flex;align-items:center;justify-content:center;
-            ">
-              ${photo
-                ? `<img src="${photo}" alt=""
-                     style="width:100%;height:100%;object-fit:cover;">`
-                : `<span style="font-size:20px;">👤</span>`
-              }
-            </div>
-
-            <div style="min-width:0;flex:1;">
-              <b>${esc(item.actorName || "Unknown User")}</b>
-              <div class="muted">
-                @${esc(item.actorUsername || "unknown")}
-              </div>
-            </div>
-
-            <div style="
-              width:35px;height:35px;min-width:35px;
-              border-radius:9px;background:#111;color:#fff;
-              display:flex;align-items:center;justify-content:center;
-            ">${icon}</div>
-
-          </div>
-
-          <div style="margin-top:12px;">
-            <span class="pill">${esc(moduleLabel)}</span>
-            <span class="pill">${esc(actionLabel)}</span>
-          </div>
-
-          <div style="margin-top:9px;font-weight:600;">
-            ${esc(item.description || "Activity")}
-          </div>
-
-          ${details}
-
-          <div class="muted" style="margin-top:10px;">
-            ${esc(activityDate(item.createdAt))}
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  $("activityLoadMore")?.classList.toggle(
-    "hidden",
-    !activityHasMore
-  );
-}
-
-async function loadActivities(reset = false) {
-  if (!currentUser || !profile || activityLoading) return;
-
-  if (reset) {
-    activityItems = [];
-    activityLastDoc = null;
-    activityHasMore = true;
-  }
-
-  if (!activityHasMore) {
-    renderActivityList();
-    return;
-  }
-
-  activityLoading = true;
-
-  if ($("activityCount")) {
-    $("activityCount").textContent = "Loading activities...";
-  }
-
-  try {
-    const constraints = [
-      orderBy("createdAt", "desc"),
-      limit(ACTIVITY_PAGE_SIZE)
-    ];
-
-    if (activityLastDoc) {
-      constraints.splice(
-        1,
-        0,
-        startAfter(activityLastDoc)
-      );
-    }
-
-    const snapshot = await getDocs(
-      query(collection(db, "activities"), ...constraints)
-    );
-
-    const docs = snapshot.docs;
-
-    if (docs.length) {
-      activityLastDoc = docs[docs.length - 1];
-
-      activityItems.push(
-        ...docs.map(d => ({
-          id: d.id,
-          ...d.data()
-        }))
-      );
-    }
-
-    activityHasMore = docs.length === ACTIVITY_PAGE_SIZE;
-
-    renderActivityList();
-
-  } catch (error) {
-    console.error("Activity loading failed:", error);
-
-    $("activityList").innerHTML =
-      `<div class="status bad">
-        Activity Log লোড করা যায়নি: ${esc(friendly(error))}
-      </div>`;
-
-  } finally {
-    activityLoading = false;
-  }
-}
-
-// FILTER EVENTS
-
-$("activitySearch")?.addEventListener(
-  "input",
-  renderActivityList
-);
-
-[
-  "activityModuleFilter",
-  "activityActionFilter",
-  "activityDateFrom",
-  "activityDateTo"
-].forEach(id => {
-  $(id)?.addEventListener("change", renderActivityList);
-});
-
-// RESET FILTERS
-
-$("activityResetFilters")?.addEventListener("click", () => {
-  $("activitySearch").value = "";
-  $("activityModuleFilter").value = "all";
-  $("activityActionFilter").value = "all";
-  $("activityDateFrom").value = "";
-  $("activityDateTo").value = "";
-
-  renderActivityList();
-});
-
-// LOAD MORE
-
-$("activityLoadMore")?.addEventListener("click", () => {
-  loadActivities(false);
-});
-
-
 const perms = p =>
   profile?.role === "owner" ||
   profile?.permissions?.[p] === true;
@@ -588,7 +193,7 @@ $("registerBtn")?.addEventListener("click", async () => {
 
   if (!/^[a-z0-9_]{3,30}$/.test(username)) {
     return notice(
-      "Username ৩-৩০ অক্ষরের হতে হবে। শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা এবং underscore (_) ব্যবহার করো।",
+      "Username ৩-৩০ অক্ষরের হতে হবে। শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা ও underscore (_) ব্যবহার করো।",
       "bad"
     );
   }
@@ -1038,17 +643,12 @@ $("profilePhotoInput").addEventListener("change", async () => {
   "usersPanel",
   "productsGalleryPanel",
   "barcodeScannerPanel",
-  "productDetailsPanel",
-  "activitiesPanel"
+  "productDetailsPanel"
 ].forEach(hide);
 
 
       // Show selected panel
       show(b.dataset.tab);
-
-      if (b.dataset.tab === "activitiesPanel") {
-  loadActivities(true);
-      }
 
       if (b.dataset.tab === "stockPanel") {
   showStockView("stockMainView");
@@ -1680,15 +1280,8 @@ async function readCol(name) {
 
 async function refreshAll() {
 
-// Load member information according to role
-if (profile?.role === "owner") {
+  // Load members first for creator information
   await renderMembers();
-} else {
-  members = [{
-    id: currentUser.uid,
-    ...profile
-  }];
-}
 
   if (perms("salesRead")) {
     sales = await readCol("sales");
@@ -2171,23 +1764,6 @@ if (!saleDraftItems.length && !hasAmount) {
 
     await addDoc(collection(db, "sales"), data);
 
-    await logActivity({
-  action: "created",
-  module: "sales",
-  description: `Sales Entry Added — ${data.date}`,
-  entityId: "",
-  metadata: {
-    newData: {
-      date: data.date,
-      order: data.order,
-      cash: data.cash,
-      credit: data.credit,
-      dueCollection: data.dueCollection,
-      products: data.productItems
-    }
-  }
-});
-
     
 // RESET SALES ENTRY AFTER SUCCESSFUL SAVE
 
@@ -2595,23 +2171,9 @@ function renderSales() {
 
       try {
 
-        const deletedSale = sales.find(
-  s => s.id === b.dataset.delSale
-);
-        
         await deleteDoc(
           doc(db, "sales", b.dataset.delSale)
         );
-
-        await logActivity({
-  action: "deleted",
-  module: "sales",
-  description: `Sales Entry Deleted — ${deletedSale?.date || ""}`,
-  entityId: b.dataset.delSale,
-  metadata: {
-    previousData: deletedSale || {}
-  }
-});
 
         notice("Sales entry delete হয়েছে।", "good");
 
@@ -2671,7 +2233,7 @@ $("addProduct")?.addEventListener("click", async () => {
 
   try {
 
-const productRef = await addDoc(collection(db, "products"), {
+    await addDoc(collection(db, "products"), {
       name,
       variant,
       opening,
@@ -2679,16 +2241,6 @@ const productRef = await addDoc(collection(db, "products"), {
       barcode,
       createdAt: serverTimestamp()
     });
-
-    await logActivity({
-  action: "created",
-  module: "products",
-  description: `Product Added — ${name} (${variant})`,
-  entityId: productRef.id,
-  metadata: {
-    newData: { name, variant, opening, minimum, barcode }
-  }
-});
 
     $("pName").value = "";
     $("pVariant").value = "";
@@ -2725,35 +2277,13 @@ $("addRestock")?.addEventListener("click", async () => {
 
   try {
 
-    const restockRef = await addDoc(
-  collection(db, "restocks"),
-  {
-    productId: val("rProduct"),
-    quantity: num("rQty"),
-    date: val("rDate"),
-    createdBy: currentUser.uid,
-    createdAt: serverTimestamp()
-  }
-);
-    
-    const restockProduct = products.find(
-  p => p.id === val("rProduct")
-);
-
-await logActivity({
-  action: "created",
-  module: "stock",
-  description: `Stock Added — ${restockProduct?.name || "Product"} (${num("rQty")} units)`,
-  entityId: restockRef.id,
-  metadata: {
-    newData: {
+    await addDoc(collection(db, "restocks"), {
       productId: val("rProduct"),
-      productName: restockProduct?.name || "",
       quantity: num("rQty"),
-      date: val("rDate")
-    }
-  }
-});
+      date: val("rDate"),
+      createdBy: currentUser.uid,
+      createdAt: serverTimestamp()
+    });
 
     notice("Restock সংরক্ষিত হয়েছে।", "good");
 
@@ -3283,23 +2813,6 @@ document.querySelectorAll("[data-edit-product]").forEach(b => {
         }
       );
 
-await logActivity({
-  action: "edited",
-  module: "products",
-  description: `Product Updated — ${product.name} (${product.variant})`,
-  entityId: product.id,
-  metadata: {
-    previousData: {
-      opening: product.opening,
-      minimum: product.minimum
-    },
-    newData: {
-      opening,
-      minimum
-    }
-  }
-});
-      
       notice("Product সফলভাবে Update হয়েছে।", "good");
 
       await refreshAll();
@@ -3363,27 +2876,6 @@ await logActivity({
           }
         );
 
-        const restockProduct = products.find(
-  p => p.id === restock.productId
-);
-
-await logActivity({
-  action: "edited",
-  module: "stock",
-  description: `Stock Updated — ${restockProduct?.name || "Product"}`,
-  entityId: restock.id,
-  metadata: {
-    previousData: {
-      quantity: restock.quantity,
-      date: restock.date
-    },
-    newData: {
-      quantity,
-      date
-    }
-  }
-});
-
         notice("Restock আপডেট হয়েছে।", "good");
 
         await refreshAll();
@@ -3409,26 +2901,9 @@ await logActivity({
 
       try {
 
-       const deletedRestock = restocks.find(
-  r => r.id === b.dataset.deleteRestock
-);
         await deleteDoc(
           doc(db, "restocks", b.dataset.deleteRestock)
         );
-
-        const deletedProduct = products.find(
-  p => p.id === deletedRestock?.productId
-);
-
-await logActivity({
-  action: "deleted",
-  module: "stock",
-  description: `Stock Entry Deleted — ${deletedProduct?.name || "Product"}`,
-  entityId: b.dataset.deleteRestock,
-  metadata: {
-    previousData: deletedRestock || {}
-  }
-});
 
         notice("Restock Entry Delete হয়েছে।", "good");
 
@@ -4166,21 +3641,6 @@ async function renderRequests() {
             approvedBy: currentUser.uid
           }
         );
-
-        await logActivity({
-  action: "created",
-  module: "members",
-  description: `Member Approved — ${r.name} (@${r.username})`,
-  entityId: r.uid,
-  metadata: {
-    newData: {
-      name: r.name,
-      username: r.username,
-      email: r.email,
-      role: "staff"
-    }
-  }
-});
 
         notice(
           "ব্যবহারকারী অনুমোদিত হয়েছে।",
