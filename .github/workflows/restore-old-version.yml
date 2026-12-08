@@ -1,0 +1,30 @@
+
+name: Restore Old Version
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Restore target commit
+        run: |
+          git fetch origin b39fa88eb54f7d16ac5151ae47e4dc01e86d9347
+          git restore --source=b39fa88eb54f7d16ac5151ae47e4dc01e86d9347 --staged --worktree -- .
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit -m "Restore repository to b39fa88"
+          git push origin HEAD:main
+          
