@@ -658,6 +658,80 @@ label{font-size:13px;color:var(--muted)}
   overflow-wrap: anywhere;
 }
 
+  
+/* ================= SHOPS GALLERY ================= */
+
+#shopsPanel .products-gallery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+#shopsPanel .products-gallery-header h2 {
+  margin: 0;
+}
+
+#shopsPanel .products-add-btn {
+  width: auto;
+  min-width: 105px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#shopsPanel #shopsList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+#shopsPanel .product-gallery-card {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#shopsPanel .product-gallery-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #f3f3f3;
+}
+
+#shopsPanel .product-gallery-info {
+  padding: 10px 8px;
+  text-align: center;
+  min-height: 0;
+  background: #f2f2f2;
+  flex: 1;
+}
+
+#shopsPanel .product-gallery-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #171717;
+  margin-bottom: 5px;
+  overflow-wrap: anywhere;
+}
+
+#shopsPanel .product-gallery-variant {
+  font-size: 11px;
+  font-weight: 500;
+  color: #777;
+  overflow-wrap: anywhere;
+}
+  
+
  /* PREMIUM PAGE HEADING */
 
 .page-heading {
