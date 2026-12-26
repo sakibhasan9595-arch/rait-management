@@ -147,6 +147,9 @@ let products = [];
 let sales = [];
 let restocks = [];
 let members = [];
+let shops = [];
+let editingShopId = null;
+let selectedShopPhotoURL = "";
 
 let saleDraftItems = [];
 
@@ -643,7 +646,8 @@ $("profilePhotoInput").addEventListener("change", async () => {
   "usersPanel",
   "productsGalleryPanel",
   "barcodeScannerPanel",
-  "productDetailsPanel"
+  "productDetailsPanel",
+  "shopsPanel"
 ].forEach(hide);
 
 
@@ -739,6 +743,30 @@ $("openAnalysisFromHome")?.addEventListener("click", () => {
 $("openLowStockFromHome")?.addEventListener("click", () => {
   document.querySelector('[data-tab="stockPanel"]')?.click();
 });
+
+
+$("openShopsFromHome")?.addEventListener("click", () => {
+  if (!perms("salesRead")) {
+    return notice("Shop দেখার Permission নেই।", "bad");
+  }
+
+  [
+    "homePanel",
+    "salesPanel",
+    "stockPanel",
+    "reportsPanel",
+    "analysisPanel",
+    "myProfilePanel",
+    "membersPanel",
+    "usersPanel",
+    "productsGalleryPanel",
+    "barcodeScannerPanel",
+    "productDetailsPanel"
+  ].forEach(hide);
+
+  show("shopsPanel");
+});
+
 
 
 // STOCK MANAGEMENT SUB-PAGE NAVIGATION
@@ -1244,7 +1272,8 @@ $("openBarcodeScannerFromHome")?.addEventListener("click", () => {
     "reportsPanel",
     "myProfilePanel",
     "membersPanel",
-    "usersPanel"
+    "usersPanel",
+    "shopsPanel"
   ].forEach(hide);
 
   show("barcodeScannerPanel");
@@ -1260,6 +1289,227 @@ $("closeBarcodeScanner")?.addEventListener("click", () => {
   hide("barcodeScannerPanel");
   show("homePanel");
 
+});
+
+
+
+// ==========================================
+// SHOPS MANAGEMENT
+// ==========================================
+
+function shopCodeKey(code) {
+  return String(code || "").trim().toUpperCase();
+}
+
+function renderShops(search = "") {
+  const box = $("shopsList");
+  if (!box) return;
+
+  const q = search.trim().toLowerCase();
+
+  const filtered = shops.filter(s =>
+    String(s.shopName || "").toLowerCase().includes(q) ||
+    String(s.shopCode || "").toLowerCase().includes(q)
+  );
+
+  box.innerHTML = filtered.map(s => `
+    <div class="item" style="padding:0;overflow:hidden;">
+      ${
+        s.photoURL
+          ? `<img src="${esc(s.photoURL)}" style="width:100%;height:130px;object-fit:cover;">`
+          : `<div style="height:65px;background:#eeeeee;"></div>`
+      }
+      <div style="padding:12px;">
+        <b>${esc(s.shopName)}</b>
+        <div class="muted">${esc(s.shopCode)} · ${esc(s.shopType)}</div>
+        <div class="muted">${esc(s.area || "")}</div>
+        <div style="margin-top:7px;">
+          <span class="pill">${esc(s.status || "Average")}</span>
+        </div>
+        <button type="button" data-edit-shop="${esc(s.id)}"
+          class="secondary">Edit Shop</button>
+      </div>
+    </div>
+  `).join("") || `<div class="item">কোনো Shop পাওয়া যায়নি।</div>`;
+
+  box.querySelectorAll("[data-edit-shop]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openShopForm(btn.dataset.editShop);
+    });
+  });
+}
+
+function openShopForm(shopId = null) {
+  if (shopId && !perms("salesEdit")) {
+    return notice("Shop Edit permission নেই।", "bad");
+  }
+
+  if (!shopId && !perms("salesCreate")) {
+    return notice("Shop Create permission নেই।", "bad");
+  }
+
+  editingShopId = shopId;
+  const shop = shops.find(s => s.id === shopId);
+
+  $("shopFormTitle").textContent =
+    shop ? "Edit Shop" : "Add New Shop";
+
+  $("shopName").value = shop?.shopName || "";
+  $("shopCode").value = shop?.shopCode || "";
+  $("shopCode").readOnly = !!shop;
+  $("shopOwner").value = shop?.ownerName || "";
+  $("shopPhone").value = shop?.phone || "";
+  $("shopAddress").value = shop?.address || "";
+  $("shopArea").value = shop?.area || "";
+  $("shopType").value = shop?.shopType || "Dealer";
+  $("shopOpeningDate").value = shop?.openingDate || today();
+  $("shopStatus").value = shop?.status || "Average";
+  $("shopCreditDays").value = shop?.creditPeriodDays ?? "";
+  $("shopPhoto").value = "";
+
+  selectedShopPhotoURL = shop?.photoURL || "";
+
+  if (selectedShopPhotoURL) {
+    $("shopPhotoPreviewImg").src = selectedShopPhotoURL;
+    show("shopPhotoPreview");
+  } else {
+    hide("shopPhotoPreview");
+  }
+
+  hide("shopListView");
+  show("shopFormView");
+}
+
+$("openAddShop")?.addEventListener("click", () => {
+  openShopForm();
+});
+
+$("cancelShopForm")?.addEventListener("click", () => {
+  editingShopId = null;
+  show("shopListView");
+  hide("shopFormView");
+});
+
+$("shopSearch")?.addEventListener("input", () => {
+  renderShops(val("shopSearch"));
+});
+
+$("shopPhoto")?.addEventListener("change", () => {
+  const file = $("shopPhoto").files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    $("shopPhoto").value = "";
+    return notice("শুধু Image Upload করা যাবে।", "bad");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    $("shopPhoto").value = "";
+    return notice("ছবির সাইজ 5 MB-এর কম হতে হবে।", "bad");
+  }
+
+  $("shopPhotoPreviewImg").src = URL.createObjectURL(file);
+  show("shopPhotoPreview");
+});
+
+$("saveShop")?.addEventListener("click", async () => {
+  const isEdit = !!editingShopId;
+
+  if (!perms(isEdit ? "salesEdit" : "salesCreate")) {
+    return notice("Permission নেই।", "bad");
+  }
+
+  const shopName = val("shopName").trim();
+  const shopCode = val("shopCode").trim();
+  const codeKey = shopCodeKey(shopCode);
+
+  if (!shopName || !shopCode) {
+    return notice("Shop Name ও Shop Code দিতে হবে।", "bad");
+  }
+
+  if (!/^[a-zA-Z0-9_-]{2,30}$/.test(shopCode)) {
+    return notice("Shop Code-এ শুধু English letter, number, _ এবং - ব্যবহার করো (২–৩০ অক্ষর)।", "bad");
+  }
+
+  if (!/^\d*$/.test(val("shopCreditDays"))) {
+    return notice("Credit Period সঠিকভাবে দাও।", "bad");
+  }
+
+  if (!isEdit && shops.some(s =>
+    shopCodeKey(s.shopCode) === codeKey
+  )) {
+    return notice("এই Shop Code আগে থেকেই ব্যবহার করা হয়েছে।", "bad");
+  }
+
+  const file = $("shopPhoto").files[0];
+
+  try {
+    let photoURL = selectedShopPhotoURL;
+
+    if (file) {
+      notice("Shop Photo Upload হচ্ছে...", "good");
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", "rait_profile_photos");
+
+      const response = await fetch(
+        "https://api.cloudinary.com/v1_1/ijf3buns/image/upload",
+        { method: "POST", body: formData }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.secure_url) {
+        throw new Error(result.error?.message || "Photo Upload failed");
+      }
+
+      photoURL = result.secure_url;
+    }
+
+    const data = {
+      shopName,
+      shopCode: isEdit
+        ? shops.find(s => s.id === editingShopId).shopCode
+        : shopCode,
+      ownerName: val("shopOwner").trim(),
+      phone: val("shopPhone").trim(),
+      address: val("shopAddress").trim(),
+      area: val("shopArea").trim(),
+      shopType: val("shopType"),
+      openingDate: val("shopOpeningDate"),
+      status: val("shopStatus"),
+      creditPeriodDays: Number(val("shopCreditDays") || 0),
+      photoURL,
+      updatedAt: serverTimestamp()
+    };
+
+    if (isEdit) {
+      await updateDoc(doc(db, "shops", editingShopId), data);
+    } else {
+      const newId = codeKey.toLowerCase();
+
+      await setDoc(doc(db, "shops", newId), {
+        ...data,
+        createdAt: serverTimestamp(),
+        createdBy: currentUser.uid
+      });
+    }
+
+    notice(isEdit ? "Shop Update হয়েছে।" : "Shop যোগ হয়েছে।", "good");
+
+    editingShopId = null;
+    selectedShopPhotoURL = "";
+
+    await refreshAll();
+
+    show("shopListView");
+    hide("shopFormView");
+
+  } catch (e) {
+    console.error("Shop save failed:", e);
+    notice(friendly(e), "bad");
+  }
 });
 
 
@@ -1287,6 +1537,9 @@ async function refreshAll() {
     sales = await readCol("sales");
     renderSales();
     renderReports();
+  shops = await readCol("shops");
+renderShops(val("shopSearch"));
+  
   }
 
   if (perms("stockRead")) {
