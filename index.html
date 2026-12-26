@@ -1164,6 +1164,77 @@ label{font-size:13px;color:var(--muted)}
 
 </nav>
 
+  
+<!-- SHOPS MANAGEMENT -->
+<section id="shopsPanel" class="card hidden">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+    <h2>Shops Management</h2>
+    <button type="button" id="openAddShop" style="width:auto;">+ Add Shop</button>
+  </div>
+
+  <div id="shopListView">
+    <input id="shopSearch" placeholder="Search Shop Name or Code">
+    <div id="shopsList"></div>
+  </div>
+
+  <div id="shopFormView" class="hidden">
+    <h3 id="shopFormTitle">Add New Shop</h3>
+
+    <label>Shop Name</label>
+    <input id="shopName" placeholder="Shop Name">
+
+    <label>Shop Code (Unique)</label>
+    <input id="shopCode" placeholder="e.g. SHOP001">
+
+    <label>Owner Name</label>
+    <input id="shopOwner" placeholder="Owner Name">
+
+    <label>Phone</label>
+    <input id="shopPhone" type="tel" placeholder="Phone Number">
+
+    <label>Address</label>
+    <textarea id="shopAddress" placeholder="Full Address"></textarea>
+
+    <label>Area</label>
+    <input id="shopArea" placeholder="Area">
+
+    <label>Shop Type</label>
+    <select id="shopType">
+      <option value="Dealer">Dealer</option>
+      <option value="Retailer">Retailer</option>
+      <option value="Wholesaler">Wholesaler</option>
+    </select>
+
+    <label>Opening Date</label>
+    <input id="shopOpeningDate" type="date">
+
+    <label>Status</label>
+    <select id="shopStatus">
+      <option>Very Important</option>
+      <option>Important</option>
+      <option selected>Average</option>
+      <option>Not Good</option>
+      <option>Poor</option>
+    </select>
+
+    <label>Credit Period (Days)</label>
+    <input id="shopCreditDays" type="number" min="0" placeholder="e.g. 30">
+
+    <label>Shop Cover Photo</label>
+    <input id="shopPhoto" type="file" accept="image/*">
+
+    <div id="shopPhotoPreview" class="hidden" style="margin:10px 0;">
+      <img id="shopPhotoPreviewImg" style="width:100%;height:160px;object-fit:cover;border-radius:12px;">
+    </div>
+
+    <button type="button" id="saveShop">Save Shop</button>
+    <button type="button" class="secondary" id="cancelShopForm">Cancel</button>
+  </div>
+
+</section>
+
+
   <!-- HOME DASHBOARD -->
 
 <section id="homePanel" class="card hidden">
@@ -1354,6 +1425,44 @@ label{font-size:13px;color:var(--muted)}
     Business Analysis
   </div>
 </div>
+
+
+<!-- SHOPS FEATURE -->
+<div class="feature-item">
+  <button
+    type="button"
+    class="barcode-feature-btn"
+    id="openShopsFromHome"
+  >
+    <svg
+      viewBox="0 0 48 38"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect x="5" y="13" width="38" height="21" rx="2"
+        stroke="white" stroke-width="2"/>
+      <path d="M3 13L7 4H41L45 13"
+        stroke="white" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M3 13C3 17 11 17 11 13
+        C11 17 19 17 19 13
+        C19 17 27 17 27 13
+        C27 17 35 17 35 13
+        C35 17 45 17 45 13"
+        stroke="white" stroke-width="2"/>
+      <rect x="19" y="23" width="10" height="11"
+        stroke="white" stroke-width="2"/>
+      <path d="M11 21H15" stroke="white" stroke-width="2"
+        stroke-linecap="round"/>
+    </svg>
+    <span>SHOPS</span>
+  </button>
+
+  <div class="feature-label">
+    Shop Management
+  </div>
+</div>
+  
 
 
 </div>
