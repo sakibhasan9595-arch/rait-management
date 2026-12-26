@@ -150,7 +150,7 @@ let members = [];
 let shops = [];
 let editingShopId = null;
 let selectedShopPhotoURL = "";
-
+let activeShopId = null;
 let saleDraftItems = [];
 
 const perms = p =>
@@ -1301,11 +1301,12 @@ function shopCodeKey(code) {
   return String(code || "").trim().toUpperCase();
 }
 
+
 function renderShops(search = "") {
   const box = $("shopsList");
   if (!box) return;
 
-  const q = search.trim().toLowerCase();
+  const q = String(search || "").trim().toLowerCase();
 
   const filtered = shops.filter(s =>
     String(s.shopName || "").toLowerCase().includes(q) ||
@@ -1314,23 +1315,50 @@ function renderShops(search = "") {
 
   box.innerHTML = filtered.map(s => `
     <div class="item" style="padding:0;overflow:hidden;">
-      ${
-        s.photoURL
-          ? `<img src="${esc(s.photoURL)}" style="width:100%;height:130px;object-fit:cover;">`
-          : `<div style="height:65px;background:#eeeeee;"></div>`
-      }
-      <div style="padding:12px;">
-        <b>${esc(s.shopName)}</b>
-        <div class="muted">${esc(s.shopCode)} · ${esc(s.shopType)}</div>
-        <div class="muted">${esc(s.area || "")}</div>
-        <div style="margin-top:7px;">
-          <span class="pill">${esc(s.status || "Average")}</span>
+
+      <div data-open-shop="${esc(s.id)}"
+        style="cursor:pointer;">
+
+        ${
+          s.photoURL
+            ? `<img src="${esc(s.photoURL)}"
+                style="width:100%;height:140px;object-fit:cover;">`
+            : `<div style="height:80px;background:#111;"></div>`
+        }
+
+        <div style="padding:12px;">
+          <b>${esc(s.shopName)}</b>
+          <div class="muted">
+            ${esc(s.shopCode)} · ${esc(s.shopType)}
+          </div>
+          <div class="muted">${esc(s.area || "")}</div>
+          <div style="margin-top:7px;">
+            <span class="pill">${esc(s.status || "Average")}</span>
+          </div>
+          <div class="muted" style="margin-top:8px;">
+            View Shop Profile →
+          </div>
         </div>
-        <button type="button" data-edit-shop="${esc(s.id)}"
-          class="secondary">Edit Shop</button>
+
       </div>
+
+      <div style="padding:0 12px 12px;">
+        <button type="button"
+          class="secondary"
+          data-edit-shop="${esc(s.id)}">
+          Edit Shop
+        </button>
+      </div>
+
     </div>
-  `).join("") || `<div class="item">কোনো Shop পাওয়া যায়নি।</div>`;
+  `).join("") ||
+    `<div class="item">কোনো Shop পাওয়া যায়নি।</div>`;
+
+  box.querySelectorAll("[data-open-shop]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openShopProfile(btn.dataset.openShop);
+    });
+  });
 
   box.querySelectorAll("[data-edit-shop]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1338,6 +1366,161 @@ function renderShops(search = "") {
     });
   });
 }
+
+
+
+function shopEventDate(timestamp) {
+  if (!timestamp) return "Date unavailable";
+
+  const date = timestamp.toDate
+    ? timestamp.toDate()
+    : new Date(timestamp);
+
+  return date.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+async function openShopProfile(shopId) {
+  if (!perms("salesRead")) {
+    return notice("Shop দেখার Permission নেই।", "bad");
+  }
+
+  const shop = shops.find(s => s.id === shopId);
+  if (!shop) return notice("Shop পাওয়া যায়নি।", "bad");
+
+  activeShopId = shopId;
+
+  hide("shopListView");
+  hide("shopFormView");
+  show("shopProfileView");
+
+  $("profileShopName").textContent = shop.shopName || "";
+  $("profileShopCode").textContent = "Code: " + (shop.shopCode || "");
+  $("profileShopType").textContent = shop.shopType || "";
+  $("profileShopArea").textContent = shop.area || "Area not set";
+  $("profileShopStatus").textContent = shop.status || "Average";
+
+  if (shop.photoURL) {
+    $("profileShopCover").src = shop.photoURL;
+    show("profileShopCover");
+    hide("profileShopNoCover");
+  } else {
+    hide("profileShopCover");
+    show("profileShopNoCover");
+  }
+
+  // These totals will be connected to Sales later.
+  $("profileShopDue").textContent = "—";
+  $("profileShopPurchase").textContent = "—";
+  $("profileShopPending").textContent = "—";
+
+  $("profileShopLastVisit").textContent = "Loading...";
+  $("shopInteractionList").innerHTML =
+    `<div class="muted">Loading history...</div>`;
+
+  try {
+    const allInteractions = await readCol("shopInteractions");
+
+    const history = allInteractions
+      .filter(item => item.shopId === shopId)
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis
+          ? a.createdAt.toMillis() : 0;
+        const dateB = b.createdAt?.toMillis
+          ? b.createdAt.toMillis() : 0;
+        return dateB - dateA;
+      });
+
+    const lastVisit = history.find(item =>
+      ["shop_visit", "sales_created", "due_collected"]
+        .includes(item.eventType)
+    );
+
+    $("profileShopLastVisit").textContent = lastVisit
+      ? `${shopEventDate(lastVisit.createdAt)} · @${lastVisit.actorUsername || "Unknown"}`
+      : "No visit recorded yet.";
+
+    $("shopInteractionList").innerHTML =
+      history.map(item => `
+        <div class="item">
+          <b>${esc(item.description || "Shop Interaction")}</b>
+          <div class="muted">
+            ${shopEventDate(item.createdAt)}
+          </div>
+          <div class="muted">
+            By @${esc(item.actorUsername || "Unknown")}
+          </div>
+          ${
+            item.note
+              ? `<div style="margin-top:7px;">${esc(item.note)}</div>`
+              : ""
+          }
+        </div>
+      `).join("") ||
+      `<div class="item muted">এখনো কোনো Interaction নেই।</div>`;
+
+  } catch (e) {
+    console.error("Shop history error:", e);
+    $("shopInteractionList").innerHTML =
+      `<div class="status bad">${esc(friendly(e))}</div>`;
+    $("profileShopLastVisit").textContent =
+      "History unavailable.";
+  }
+}
+
+$("backToShopList")?.addEventListener("click", () => {
+  hide("shopProfileView");
+  show("shopListView");
+});
+
+$("editProfileShop")?.addEventListener("click", () => {
+  if (!activeShopId) return;
+  openShopForm(activeShopId);
+});
+
+async function recordShopVisit(withNote = false) {
+  if (!activeShopId || !perms("salesRead")) {
+    return notice("Visit করার Permission নেই।", "bad");
+  }
+
+  const note = withNote ? val("shopVisitNote").trim() : "";
+
+  try {
+    await addDoc(collection(db, "shopInteractions"), {
+      shopId: activeShopId,
+      eventType: "shop_visit",
+      description: "Visited Shop",
+      note,
+      actorUid: currentUser.uid,
+      actorUsername: profile?.username || "unknown",
+      createdAt: serverTimestamp()
+    });
+
+    $("shopVisitNote").value = "";
+
+    notice("Shop Visit Record হয়েছে।", "good");
+
+    await openShopProfile(activeShopId);
+
+  } catch (e) {
+    console.error("Shop visit failed:", e);
+    notice(friendly(e), "bad");
+  }
+}
+
+$("quickShopVisit")?.addEventListener("click", () => {
+  recordShopVisit(false);
+});
+
+$("noteShopVisit")?.addEventListener("click", () => {
+  recordShopVisit(true);
+});
+
 
 function openShopForm(shopId = null) {
   if (shopId && !perms("salesEdit")) {
