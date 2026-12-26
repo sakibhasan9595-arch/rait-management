@@ -55,6 +55,21 @@ match /shops/{shopId} {
   allow delete: if false;
 }
 
+match /shopInteractions/{interactionId} {
+  allow read: if hasPermission("salesRead") || isOwner();
+
+  allow create: if (
+    hasPermission("salesRead") ||
+    hasPermission("salesCreate") ||
+    hasPermission("salesEdit") ||
+    hasPermission("salesDelete") ||
+    isOwner()
+  ) && request.resource.data.actorUid == request.auth.uid;
+
+  allow update, delete: if false;
+}
+
+
     match /{document=**} { allow read, write: if false; }
   }
 }
