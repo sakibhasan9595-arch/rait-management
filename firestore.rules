@@ -44,6 +44,17 @@ service cloud.firestore {
       allow update: if hasPermission("stockEdit") || isOwner();
       allow delete: if hasPermission("stockDelete") || isOwner();
     }
+    
+match /shops/{shopId} {
+  allow read: if hasPermission("salesRead") || isOwner();
+
+  allow create: if hasPermission("salesCreate") || isOwner();
+
+  allow update: if hasPermission("salesEdit") || isOwner();
+
+  allow delete: if false;
+}
+
     match /{document=**} { allow read, write: if false; }
   }
 }
