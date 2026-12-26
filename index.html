@@ -1165,21 +1165,33 @@ label{font-size:13px;color:var(--muted)}
 </nav>
 
   
+  
 <!-- SHOPS MANAGEMENT -->
 <section id="shopsPanel" class="card hidden">
 
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-    <h2>Shops Management</h2>
-    <button type="button" id="openAddShop" style="width:auto;">+ Add Shop</button>
-  </div>
-
+  <!-- SHOP LIST VIEW -->
   <div id="shopListView">
-    <input id="shopSearch" placeholder="Search Shop Name or Code">
+
+    <div class="products-gallery-header">
+      <div>
+        <h2 style="margin:0;">All Shops</h2>
+        <div class="muted" id="shopCount">0 Shops</div>
+      </div>
+      <button type="button" id="openAddShop"
+        class="products-add-btn">+ Add Shop</button>
+    </div>
+
+    <input id="shopSearch"
+      placeholder="Search Shop Name or Code">
+
     <div id="shopsList"></div>
   </div>
 
+
+  <!-- SHOP FORM VIEW -->
   <div id="shopFormView" class="hidden">
-    <h3 id="shopFormTitle">Add New Shop</h3>
+
+    <h2 id="shopFormTitle">Add New Shop</h2>
 
     <label>Shop Name</label>
     <input id="shopName" placeholder="Shop Name">
@@ -1191,10 +1203,12 @@ label{font-size:13px;color:var(--muted)}
     <input id="shopOwner" placeholder="Owner Name">
 
     <label>Phone</label>
-    <input id="shopPhone" type="tel" placeholder="Phone Number">
+    <input id="shopPhone" type="tel"
+      placeholder="Phone Number">
 
     <label>Address</label>
-    <textarea id="shopAddress" placeholder="Full Address"></textarea>
+    <textarea id="shopAddress"
+      placeholder="Full Address"></textarea>
 
     <label>Area</label>
     <input id="shopArea" placeholder="Area">
@@ -1219,107 +1233,224 @@ label{font-size:13px;color:var(--muted)}
     </select>
 
     <label>Credit Period (Days)</label>
-    <input id="shopCreditDays" type="number" min="0" placeholder="e.g. 30">
+    <input id="shopCreditDays" type="number"
+      min="0" placeholder="e.g. 30">
 
     <label>Shop Cover Photo</label>
-    <input id="shopPhoto" type="file" accept="image/*">
+    <input id="shopPhoto" type="file"
+      accept="image/*">
 
-    <div id="shopPhotoPreview" class="hidden" style="margin:10px 0;">
-      <img id="shopPhotoPreviewImg" style="width:100%;height:160px;object-fit:cover;border-radius:12px;">
+    <div id="shopPhotoPreview" class="hidden"
+      style="margin:10px 0;">
+      <img id="shopPhotoPreviewImg"
+        style="width:100%;height:160px;
+        object-fit:cover;border-radius:12px;">
     </div>
 
     <button type="button" id="saveShop">Save Shop</button>
-    <button type="button" class="secondary" id="cancelShopForm">Cancel</button>
+    <button type="button" class="secondary"
+      id="cancelShopForm">Cancel</button>
+
   </div>
 
-  
-  <!-- SHOP PROFILE -->
+
+  <!-- SHOP DETAILS VIEW -->
   <div id="shopProfileView" class="hidden">
 
-    <button type="button" class="secondary"
-      id="backToShopList">← Back to Shops</button>
+    <!-- HEADER -->
+    <div style="display:flex;align-items:center;
+      justify-content:space-between;gap:10px;
+      margin-bottom:15px;">
 
-    <div style="margin-top:10px;border-radius:14px;overflow:hidden;background:#eee;">
+      <h2 style="margin:0;">Shop Details</h2>
+
+      <button type="button" id="closeShopDetails"
+        class="secondary"
+        style="width:auto;padding:8px 14px;">
+        Close
+      </button>
+    </div>
+
+
+    <!-- SHOP COVER -->
+    <div style="width:100%;height:190px;
+      border-radius:12px;overflow:hidden;
+      background:#111;">
 
       <img id="profileShopCover"
         src=""
         class="hidden"
-        style="width:100%;height:190px;object-fit:cover;display:block;">
+        style="width:100%;height:100%;
+        object-fit:cover;display:block;">
 
       <div id="profileShopNoCover"
-        style="height:100px;background:#111;color:white;
-        display:flex;align-items:center;justify-content:center;">
+        style="height:100%;display:flex;
+        align-items:center;justify-content:center;
+        color:white;font-weight:700;">
         SHOP PROFILE
       </div>
 
     </div>
 
-    <div style="padding:14px 2px;">
-      <h2 id="profileShopName"></h2>
-      <div id="profileShopCode" class="muted"></div>
 
-      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;">
-        <span id="profileShopType" class="pill"></span>
-        <span id="profileShopArea" class="pill"></span>
-        <span id="profileShopStatus" class="pill"></span>
+    <!-- SHOP NAME + MENU -->
+    <div style="display:flex;align-items:center;
+      justify-content:space-between;gap:8px;
+      margin-top:15px;">
+
+      <div style="min-width:0;">
+        <div id="profileShopName"
+          style="font-size:24px;font-weight:750;
+          color:#111;overflow-wrap:anywhere;">
+          Shop Name
+        </div>
+
+        <div id="profileShopCode"
+          class="muted">Code: —</div>
       </div>
 
-      <button type="button" id="editProfileShop"
-        class="secondary">Edit Shop Information</button>
+      <div style="position:relative;flex-shrink:0;">
+
+        <button type="button" id="shopDetailsMenuBtn"
+          class="secondary"
+          style="width:48px;height:45px;
+          font-size:23px;margin:0;">
+          ⋮
+        </button>
+
+        <div id="shopDetailsMenu"
+          class="more-menu hidden"
+          style="top:calc(100% + 5px);
+          bottom:auto;right:0;">
+
+          <button type="button"
+            class="more-menu-item"
+            id="editProfileShop">
+            ✎ Edit Shop
+          </button>
+
+        </div>
+      </div>
+
     </div>
 
-    <div class="row">
 
-      <div class="item">
-        <div class="muted">Current Due</div>
-        <h3 id="profileShopDue">—</h3>
+    <!-- SHOP INFORMATION -->
+    <div class="product-detail-section">
+
+      <h3>Shop Information</h3>
+
+      <div class="product-detail-grid">
+
+        <div class="product-detail-box">
+          <span class="muted">Owner Name</span>
+          <strong id="profileShopOwner">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Phone</span>
+          <strong id="profileShopPhone">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Shop Type</span>
+          <strong id="profileShopType">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Area</span>
+          <strong id="profileShopArea">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Opening Date</span>
+          <strong id="profileShopOpeningDate">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Credit Period</span>
+          <strong id="profileShopCreditDays">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Shop Status</span>
+          <strong id="profileShopStatus">—</strong>
+        </div>
+
       </div>
 
-      <div class="item">
-        <div class="muted">Total Purchase</div>
-        <h3 id="profileShopPurchase">—</h3>
-      </div>
-
-      <div class="item">
-        <div class="muted">Pending Delivery</div>
-        <h3 id="profileShopPending">—</h3>
+      <div class="product-detail-box">
+        <span class="muted">Full Address</span>
+        <strong id="profileShopAddress"
+          style="font-size:15px;">—</strong>
       </div>
 
     </div>
 
-    <div class="item">
-      <b>Last Visited</b>
-      <div id="profileShopLastVisit" class="muted">
-        No visit recorded yet.
+
+    <!-- BUSINESS SUMMARY -->
+    <div class="product-detail-section">
+
+      <h3>Business Summary</h3>
+
+      <div class="product-detail-grid">
+
+        <div class="product-detail-box">
+          <span class="muted">Current Due</span>
+          <strong id="profileShopDue">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Total Purchase</span>
+          <strong id="profileShopPurchase">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Pending Delivery</span>
+          <strong id="profileShopPending">—</strong>
+        </div>
+
+        <div class="product-detail-box">
+          <span class="muted">Last Visited</span>
+          <strong id="profileShopLastVisit"
+            style="font-size:14px;">—</strong>
+        </div>
+
       </div>
+
     </div>
 
-    <h3>Visit Shop</h3>
 
-    <textarea id="shopVisitNote"
-      placeholder="Write a visit note (optional)"></textarea>
+    <!-- VISIT -->
+    <div class="product-detail-section">
 
-    <div class="row">
-      <button type="button" id="quickShopVisit">
-        Quick Visit
+      <h3>Shop Visit</h3>
+
+      <textarea id="shopVisitNote"
+        placeholder="Visit note (optional)"></textarea>
+
+      <button type="button" id="visitShopBtn">
+        Visit
       </button>
 
-      <button type="button" id="noteShopVisit"
-        class="secondary">
-        Visit with Note
-      </button>
     </div>
 
-    <h3 style="margin-top:20px;">Interaction History</h3>
 
-    <div id="shopInteractionList">
-      <div class="muted">Loading history...</div>
+    <!-- INTERACTION HISTORY -->
+    <div class="product-detail-section">
+
+      <h3>Interaction History</h3>
+
+      <div id="shopInteractionList">
+        <div class="muted">Loading history...</div>
+      </div>
+
     </div>
 
   </div>
-  
 
 </section>
+
 
 
   <!-- HOME DASHBOARD -->
