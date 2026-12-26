@@ -1607,6 +1607,10 @@ $("cancelShopForm")?.addEventListener("click", () => {
 });
 
 
+// OPEN ADD SHOP FORM
+$("openAddShop")?.addEventListener("click", () => {
+  openShopForm();
+});
 
 
 $("shopSearch")?.addEventListener("input", () => {
