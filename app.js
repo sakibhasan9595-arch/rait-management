@@ -1303,6 +1303,7 @@ function shopCodeKey(code) {
 
 
 
+
 function renderShops(search = "") {
   const box = $("shopsList");
   if (!box) return;
@@ -1311,13 +1312,21 @@ function renderShops(search = "") {
 
   const filtered = shops.filter(s =>
     String(s.shopName || "").toLowerCase().includes(q) ||
-    String(s.shopCode || "").toLowerCase().includes(q)
+    String(s.shopCode || "").toLowerCase().includes(q) ||
+    String(s.area || "").toLowerCase().includes(q)
   );
 
   if ($("shopCount")) {
-    $("shopCount").textContent =
-      `${filtered.length} Shops`;
+    $("shopCount").textContent = `${filtered.length} Shops`;
   }
+
+  const statusClassMap = {
+    "Very Important": "status-very-important",
+    "Important": "status-important",
+    "Average": "status-average",
+    "Not Good": "status-not-good",
+    "Poor": "status-poor"
+  };
 
   box.innerHTML = filtered.map(s => `
     <div class="product-gallery-card"
@@ -1328,7 +1337,7 @@ function renderShops(search = "") {
         s.photoURL
           ? `<img src="${esc(s.photoURL)}"
               class="product-gallery-image"
-              alt="${esc(s.shopName)}">`
+              alt="${esc(s.shopName || "Shop")}">`
           : `<div class="product-gallery-image"
               style="display:flex;align-items:center;
               justify-content:center;background:#111;color:white;">
@@ -1337,6 +1346,7 @@ function renderShops(search = "") {
       }
 
       <div class="product-gallery-info">
+
         <div class="product-gallery-name">
           ${esc(s.shopName || "")}
         </div>
@@ -1346,10 +1356,22 @@ function renderShops(search = "") {
         </div>
 
         <div class="product-gallery-variant">
-          ${esc(s.shopType || "")}
+          ${esc(s.area || "Area not added")}
         </div>
-      </div>
 
+        <div class="shop-card-badges">
+          <span class="shop-type-badge">
+            ${esc(s.shopType || "—")}
+          </span>
+
+          <span class="shop-status-badge ${
+            statusClassMap[s.status] || "status-average"
+          }">
+            ${esc(s.status || "Average")}
+          </span>
+        </div>
+
+      </div>
     </div>
   `).join("") ||
     `<div class="item">কোনো Shop পাওয়া যায়নি।</div>`;
@@ -1410,7 +1432,22 @@ async function openShopProfile(shopId) {
   $("profileShopCreditDays").textContent =
     `${Number(shop.creditPeriodDays || 0)} Days`;
   $("profileShopStatus").textContent = shop.status || "Average";
+const statusClassMap = {
+  "Very Important": "status-very-important",
+  "Important": "status-important",
+  "Average": "status-average",
+  "Not Good": "status-not-good",
+  "Poor": "status-poor"
+};
 
+const statusBadge = $("profileShopStatus");
+
+statusBadge.className = "shop-status-badge";
+statusBadge.classList.add(
+  statusClassMap[shop.status] || "status-average"
+);
+
+  
   if (shop.photoURL) {
     $("profileShopCover").src = shop.photoURL;
     show("profileShopCover");
