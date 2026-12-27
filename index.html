@@ -2547,7 +2547,19 @@ label{font-size:13px;color:var(--muted)}
       <div><label>Date</label><input id="sDate" type="date"></div>
       <div><label>Today's Order (৳)</label><input id="sOrder" type="number" min="0" placeholder="0"></div>
       <div><label>B2C Order Amount (৳)</label><input id="sB2C" type="number" min="0" placeholder="0"></div>
-      <div><label>Shop Count</label><input id="sShop" type="number" min="0" placeholder="0"></div>
+      <div>
+  <label>Shop</label>
+  <input
+    id="sShopSearch"
+    type="text"
+    list="salesShopOptions"
+    placeholder="Search Shop Name or Code"
+    autocomplete="off"
+  >
+  <datalist id="salesShopOptions"></datalist>
+  <input id="sShopId" type="hidden">
+  <input id="sShop" type="hidden" value="0">
+</div>
       <div><label>Delivery Amount (৳)</label><input id="sDelivery" type="number" min="0" placeholder="0"></div>
       <div><label>Cash (৳)</label><input id="sCash" type="number" min="0" placeholder="0"></div>
       <div><label>Credit (৳)</label><input id="sCredit" type="number" min="0" placeholder="0"></div>
