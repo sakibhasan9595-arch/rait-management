@@ -2381,7 +2381,10 @@ shopName: selectedShop?.shopName || "",
       updatedAt: serverTimestamp()
     });
 
-    transaction.set(saleRef, data);
+    transaction.set(saleRef, {
+  ...data,
+  shopDueApplied: true
+});
 
     transaction.set(salesInteractionRef, {
       shopId: selectedShop.id,
@@ -2427,8 +2430,10 @@ shopName: selectedShop?.shopName || "",
   if ($(id)) $(id).value = "";
 });
 
-$("sDate").value = today();
+if ($("sShopSearch")) $("sShopSearch").value = "";
+if ($("sShopId")) $("sShopId").value = "";
 
+$("sDate").value = today();
 if ($("sProducts")) {
   $("sProducts").value = "";
 }
@@ -2807,29 +2812,87 @@ function renderSales() {
 
   document.querySelectorAll("[data-del-sale]").forEach(b => {
 
-    b.addEventListener("click", async () => {
+  b.addEventListener("click", async () => {
+    if (!perms("salesDelete")) {
+      return notice("Delete permission নেই।", "bad");
+    }
 
-      if (!perms("salesDelete")) {
-        return notice("Delete permission নেই।", "bad");
-      }
+    if (!confirm("এই entry delete করবে?")) return;
 
-      if (!confirm("এই entry delete করবে?")) return;
+    try {
+      const saleRef = doc(db, "sales", b.dataset.delSale);
+      const interactionRef = doc(
+        collection(db, "shopInteractions")
+      );
 
-      try {
+      await runTransaction(db, async transaction => {
 
-        await deleteDoc(
-          doc(db, "sales", b.dataset.delSale)
-        );
+        const saleSnap = await transaction.get(saleRef);
 
-        notice("Sales entry delete হয়েছে।", "good");
+        if (!saleSnap.exists()) {
+          throw new Error("Sales entry পাওয়া যায়নি।");
+        }
 
-        await refreshAll();
+        const sale = saleSnap.data();
 
-      } catch (e) {
-        notice(friendly(e), "bad");
-      }
-    });
+        let shopRef = null;
+        let shopSnap = null;
+
+        if (sale.shopDueApplied === true && sale.shopId) {
+          shopRef = doc(db, "shops", sale.shopId);
+          shopSnap = await transaction.get(shopRef);
+
+          if (!shopSnap.exists()) {
+            throw new Error("সংশ্লিষ্ট Shop পাওয়া যায়নি।");
+          }
+        }
+
+        if (shopSnap) {
+          const currentDue = Number(
+            shopSnap.data().currentDue || 0
+          );
+
+          const restoredDue =
+            currentDue -
+            Number(sale.credit || 0) +
+            Number(sale.dueCollection || 0);
+
+          if (restoredDue < 0) {
+            throw new Error(
+              "Shop Due হিসাব মিলছে না। Delete করা যায়নি।"
+            );
+          }
+
+          transaction.update(shopRef, {
+            currentDue: restoredDue,
+            updatedAt: serverTimestamp()
+          });
+
+          transaction.set(interactionRef, {
+            shopId: sale.shopId,
+            eventType: "sales_deleted",
+            description: `Sales Deleted ${money(sale.order)}`,
+            amount: Number(sale.order || 0),
+            actorUid: currentUser.uid,
+            actorUsername: profile?.username || "Unknown",
+            createdAt: serverTimestamp()
+          });
+        }
+
+        transaction.delete(saleRef);
+      });
+
+      notice("Sales entry delete হয়েছে।", "good");
+
+      await refreshAll();
+
+    } catch (e) {
+      console.error("Sales delete failed:", e);
+      notice(friendly(e), "bad");
+    }
   });
+
+});
 }
 
 
