@@ -1805,6 +1805,7 @@ async function refreshAll() {
     renderReports();
   shops = await readCol("shops");
 renderShops(val("shopSearch"));
+    renderSalesShopOptions();
   
   }
 
@@ -2169,6 +2170,44 @@ function renderSaleDraftItems() {
   });
 }
 
+// SALES SHOP SELECTOR
+
+function renderSalesShopOptions() {
+  const list = $("salesShopOptions");
+  if (!list) return;
+
+  list.innerHTML = shops
+    .filter(s => s.status !== "Inactive")
+    .map(s => `
+      <option value="${esc(s.shopName)} (${esc(s.shopCode)})"></option>
+    `).join("");
+}
+
+function findSelectedSalesShop() {
+  const search = val("sShopSearch").trim().toLowerCase();
+
+  return shops.find(s =>
+    `${s.shopName} (${s.shopCode})`.toLowerCase() === search
+  );
+}
+
+$("sShopSearch")?.addEventListener("input", () => {
+  const shop = findSelectedSalesShop();
+
+  $("sShopId").value = shop?.id || "";
+  $("sShop").value = shop ? "1" : "0";
+});
+
+$("sShopSearch")?.addEventListener("change", () => {
+  const shop = findSelectedSalesShop();
+
+  if (!shop) {
+    $("sShopSearch").value = "";
+    $("sShopId").value = "";
+    $("sShop").value = "0";
+    return notice("তালিকা থেকে একটি সঠিক Shop নির্বাচন করো।", "bad");
+  }
+});
 
 // AUTOMATIC TOTAL COLLECTION
 
@@ -2254,12 +2293,32 @@ if (!saleDraftItems.length && !hasAmount) {
       quantity: item.quantity
     }));
 
+    const selectedShop = shops.find(
+  s => s.id === val("sShopId")
+);
+
+if (val("sShopSearch").trim() && !selectedShop) {
+  return notice("সঠিক Shop নির্বাচন করো।", "bad");
+}
+
+if (
+  (num("sCredit") > 0 || num("sDue") > 0) &&
+  !selectedShop
+) {
+  return notice(
+    "Credit অথবা Due Collection দিতে Shop নির্বাচন করতে হবে।",
+    "bad"
+  );
+}
+
     const data = {
       date: val("sDate"),
 
       order: num("sOrder"),
       b2c: num("sB2C"),
-      shopCount: num("sShop"),
+      shopCount: selectedShop ? 1 : 0,
+shopId: selectedShop?.id || "",
+shopName: selectedShop?.shopName || "",
       delivery: num("sDelivery"),
 
       cash: num("sCash"),
