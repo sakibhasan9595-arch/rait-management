@@ -1,4 +1,4 @@
-const CACHE = "rait-management-shell-v11";
+const CACHE = "rait-management-shell-v12";
 
 const FILES = [
   "./",
