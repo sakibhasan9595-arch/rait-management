@@ -50,7 +50,19 @@ match /shops/{shopId} {
 
   allow create: if hasPermission("salesCreate") || isOwner();
 
-  allow update: if hasPermission("salesEdit") || isOwner();
+  allow update: if
+  hasPermission("salesEdit") ||
+  isOwner() ||
+  (
+    hasPermission("salesCreate") &&
+    request.resource.data.diff(resource.data)
+      .affectedKeys()
+      .hasOnly([
+        "currentDue",
+        "totalPurchase",
+        "pendingDelivery"
+      ])
+  );
 
   allow delete: if false;
 }
