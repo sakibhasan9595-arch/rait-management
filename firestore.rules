@@ -54,7 +54,10 @@ match /shops/{shopId} {
   hasPermission("salesEdit") ||
   isOwner() ||
   (
-    hasPermission("salesCreate") &&
+    (
+      hasPermission("salesCreate") ||
+      hasPermission("salesDelete")
+    ) &&
     request.resource.data.diff(resource.data)
       .affectedKeys()
       .hasOnly([
@@ -63,7 +66,7 @@ match /shops/{shopId} {
       ]) &&
     request.resource.data.currentDue is number
   );
-
+  
   allow delete: if false;
 }
 
