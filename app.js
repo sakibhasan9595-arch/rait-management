@@ -2340,7 +2340,75 @@ shopName: selectedShop?.shopName || "",
       createdAt: serverTimestamp()
     };
 
-    await addDoc(collection(db, "sales"), data);
+    if (selectedShop) {
+  const shopRef = doc(db, "shops", selectedShop.id);
+  const saleRef = doc(collection(db, "sales"));
+
+  const salesInteractionRef = doc(
+    collection(db, "shopInteractions")
+  );
+
+  const dueInteractionRef = data.dueCollection > 0
+    ? doc(collection(db, "shopInteractions"))
+    : null;
+
+  await runTransaction(db, async transaction => {
+    const shopSnap = await transaction.get(shopRef);
+
+    if (!shopSnap.exists()) {
+      throw new Error("নির্বাচিত Shop পাওয়া যায়নি।");
+    }
+
+    const currentDue = Number(
+      shopSnap.data().currentDue || 0
+    );
+
+    const newDue =
+      currentDue +
+      Number(data.credit || 0) -
+      Number(data.dueCollection || 0);
+
+    if (newDue < 0) {
+      throw new Error(
+        `Collection বেশি হয়েছে। সর্বোচ্চ Collection: ${money(
+          currentDue + Number(data.credit || 0)
+        )}`
+      );
+    }
+
+    transaction.update(shopRef, {
+      currentDue: newDue,
+      updatedAt: serverTimestamp()
+    });
+
+    transaction.set(saleRef, data);
+
+    transaction.set(salesInteractionRef, {
+      shopId: selectedShop.id,
+      eventType: "sales_created",
+      description: `Sales Created ${money(data.order)}`,
+      amount: Number(data.order || 0),
+      actorUid: currentUser.uid,
+      actorUsername: profile?.username || "Unknown",
+      createdAt: serverTimestamp()
+    });
+
+    if (dueInteractionRef) {
+      transaction.set(dueInteractionRef, {
+        shopId: selectedShop.id,
+        eventType: "due_collected",
+        description: `Due Collected ${money(data.dueCollection)}`,
+        amount: Number(data.dueCollection),
+        actorUid: currentUser.uid,
+        actorUsername: profile?.username || "Unknown",
+        createdAt: serverTimestamp()
+      });
+    }
+  });
+
+} else {
+  await addDoc(collection(db, "sales"), data);
+}
 
     
 // RESET SALES ENTRY AFTER SUCCESSFUL SAVE
