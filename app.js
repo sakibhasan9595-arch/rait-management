@@ -2476,7 +2476,7 @@ if ($("saleProductQty")) {
   $("saleProductQty").value = "";
 }
 
-updateTotalCollection();
+updateSalesAmounts();
     
 
     saleDraftItems = [];
