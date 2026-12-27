@@ -1458,10 +1458,37 @@ statusBadge.classList.add(
     show("profileShopNoCover");
   }
 
-  // Sales integration will be added later.
-  $("profileShopDue").textContent = "—";
-  $("profileShopPurchase").textContent = "—";
-  $("profileShopPending").textContent = "—";
+// SHOP SALES SUMMARY
+
+const shopSales = sales.filter(
+  s => s.shopId === shopId
+);
+
+const totalPurchase = shopSales.reduce(
+  (sum, s) => sum + Number(s.delivery || 0),
+  0
+);
+
+const totalOrder = shopSales.reduce(
+  (sum, s) => sum + Number(s.order || 0),
+  0
+);
+
+const totalDelivery = shopSales.reduce(
+  (sum, s) => sum + Number(s.delivery || 0),
+  0
+);
+
+const pendingDelivery = Math.max(
+  0,
+  totalOrder - totalDelivery
+);
+
+const currentDue = Number(shop.currentDue || 0);
+
+$("profileShopDue").textContent = money(currentDue);
+$("profileShopPurchase").textContent = money(totalPurchase);
+$("profileShopPending").textContent = money(pendingDelivery);
   $("profileShopLastVisit").textContent = "Loading...";
 
   $("shopInteractionList").innerHTML =
