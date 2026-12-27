@@ -2236,14 +2236,21 @@ $("sShopSearch")?.addEventListener("change", () => {
   }
 });
 
-// AUTOMATIC TOTAL COLLECTION
+// AUTOMATIC CREDIT & TOTAL COLLECTION
 
-function updateTotalCollection() {
+function updateSalesAmounts() {
+  const deliveryValue = val("sDelivery");
   const cashValue = val("sCash");
   const dueValue = val("sDue");
 
+  const delivery = Number(deliveryValue || 0);
   const cash = Number(cashValue || 0);
   const due = Number(dueValue || 0);
+
+  $("sCredit").value =
+    deliveryValue === "" && cashValue === ""
+      ? ""
+      : Math.max(0, delivery - cash);
 
   $("sTotal").value =
     cashValue === "" && dueValue === ""
@@ -2251,10 +2258,13 @@ function updateTotalCollection() {
       : cash + due;
 }
 
-$("sCash")?.addEventListener("input", updateTotalCollection);
-$("sDue")?.addEventListener("input", updateTotalCollection);
+$("sDelivery")?.addEventListener("input", updateSalesAmounts);
+$("sCash")?.addEventListener("input", updateSalesAmounts);
+$("sDue")?.addEventListener("input", updateSalesAmounts);
 
-updateTotalCollection();
+if ($("sCredit")) $("sCredit").readOnly = true;
+
+updateSalesAmounts();
 
 
 // ==========================================
@@ -2328,12 +2338,9 @@ if (val("sShopSearch").trim() && !selectedShop) {
   return notice("সঠিক Shop নির্বাচন করো।", "bad");
 }
 
-if (
-  (num("sCredit") > 0 || num("sDue") > 0) &&
-  !selectedShop
-) {
+if (num("sCash") > num("sDelivery")) {
   return notice(
-    "Credit অথবা Due Collection দিতে Shop নির্বাচন করতে হবে।",
+    "Cash কখনো Delivery Amount-এর বেশি হতে পারবে না।",
     "bad"
   );
 }
@@ -2757,31 +2764,39 @@ function renderSales() {
         // ONLY SHOW ENTERED / NON-ZERO DETAILS
 
         const fields = [
-          ["Order", "order", "money"],
-          ["B2C", "b2c", "money"],
-          ["Shop Count", "shopCount", "number"],
-          ["Delivery", "delivery", "money"],
-          ["Cash", "cash", "money"],
-          ["Credit", "credit", "money"],
-          ["Due Collection", "dueCollection", "money"],
-          ["Total Collection", "totalCollection", "money"],
-          ["Cancelled", "cancelled", "money"]
-        ];
+  ["Order", "order", "money"],
+  ["B2C", "b2c", "money"],
+  [
+    s.shopName ? "Shop" : "Shop Count",
+    s.shopName ? "shopName" : "shopCount",
+    s.shopName ? "text" : "number"
+  ],
+  ["Delivery", "delivery", "money"],
+  ["Cash", "cash", "money"],
+  ["Credit", "credit", "money"],
+  ["Due Collection", "dueCollection", "money"],
+  ["Total Collection", "totalCollection", "money"],
+  ["Cancelled", "cancelled", "money"]
+];
 
-        const detailsHTML = fields
-          .filter(([label, key]) =>
-            Number(s[key] || 0) !== 0
-          )
-          .map(([label, key, type]) => `
-            <div style="margin-top:5px">
-              ${label}:
-              <b>${
-                type === "money"
-                  ? money(s[key])
-                  : Number(s[key])
-              }</b>
-            </div>
-          `).join("");
+const detailsHTML = fields
+  .filter(([label, key, type]) =>
+    type === "text"
+      ? !!s[key]
+      : Number(s[key] || 0) !== 0
+  )
+  .map(([label, key, type]) => `
+    <div style="margin-top:5px">
+      ${label}:
+      <b>${
+        type === "money"
+          ? money(s[key])
+          : type === "text"
+            ? esc(s[key])
+            : Number(s[key])
+      }</b>
+    </div>
+  `).join("");
 
         // ENTRY DISPLAY ORDER
 
